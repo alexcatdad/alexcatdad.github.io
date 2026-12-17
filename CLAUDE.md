@@ -23,9 +23,10 @@ Astro static site portfolio served at https://escu.dev by Cloudflare Workers Sta
 
 ```
 /              Home landing page (hero + nav cards)
-/cv            Resume/CV with React island (tabs, sections, downloads)
-/projects      GitHub repos grid (fetched at build time)
-/contact       Contact info with email obfuscation
+/work          Résumé with AI prompt, tabs, PDF and Markdown actions
+/work/print    Printable résumé
+/cv            Redirect to /work, retaining filters
+/open-source   Repository-linked projects in the public résumé
 ```
 
 ### Data Flow
@@ -33,17 +34,16 @@ Astro static site portfolio served at https://escu.dev by Cloudflare Workers Sta
 ```
 src/content/resume/alex.json → getEntry('resume','alex') → Astro pages
                                                           → React islands (ResumeLayout, DownloadButtons)
-api.github.com/users/alexcatdad/repos → fetchGitHubRepos() → /projects (build-time)
+src/content/resume/{prompt.md,alex.json,release.json} → ResumePrompt.astro → /work#ask
 ```
 
 ### Key Architectural Patterns
 
 - **Astro + React islands**: Pages are static Astro components. Interactive pieces use `client:load` for React hydration (ResumeLayout, DownloadButtons).
-- **Content Collections**: Resume data in `src/content/resume/alex.json`, loaded via `file()` loader with Zod schema validation (`src/content.config.ts`).
+- **Content Collections**: Update the tagged snapshot with `bun run resume:sync <tag>` as described in README.md. Résumé data lives in `src/content/resume/alex.json`, loaded via `file()` loader with Zod schema validation (`src/content.config.ts`).
 - **Vanilla `<script>` components**: Theme toggle, scroll progress, nav, welcome toast, contact reveal — all Astro components with inline scripts (no React).
 - **Role filtering**: `?role=ic-senior|ic-staff|manager|consultant|founder|ai-engineer` — processed client-side in ResumeLayout and DownloadButtons.
-- **Client-side downloads**: PDF via `@react-pdf/renderer` `pdf().toBlob()`, Markdown via `generateMarkdown()` — no API routes.
-- **Contact obfuscation**: Email encoded at build time, decoded on click (`src/lib/contact-obfuscation.ts`).
+- **Client-side downloads**: PDF via the browser print dialog on `/work/print`, Markdown via `generateMarkdown()` — no API routes.
 - **View Transitions**: `<ClientRouter />` for SPA-like navigation between pages.
 
 ### Styling
@@ -66,7 +66,7 @@ api.github.com/users/alexcatdad/repos → fetchGitHubRepos() → /projects (buil
 - **Framework**: Astro 5 (static output), React 19 (islands only)
 - **Styling**: Tailwind CSS v4, shadcn/ui, tailwindcss-animate
 - **Content**: Astro Content Collections with Zod schemas
-- **Types**: JSON Resume v1.0.0 schema (`src/types/json-resume.ts`) with custom extensions
+- **Types**: Portfolio view of JSON Resume (`src/types/json-resume.ts`) with custom extensions
 - **Linting**: Biome — single quotes, 2-space indent, 100-char lines, `useImportType: error`
 - **Testing**: Playwright E2E tests (`e2e/`)
 - **Deployment**: Cloudflare Workers Builds from the generated `deploy` branch

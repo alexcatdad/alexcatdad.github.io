@@ -1,11 +1,10 @@
 import { BriefcaseBusiness } from 'lucide-react';
-import { splitWorkByEra } from '@/lib/resume-utils';
+import { formatWorkDates, splitWorkByEra } from '@/lib/resume-utils';
 import { cn } from '@/lib/utils';
 import type { Work } from '@/types/json-resume';
 
 interface ExperienceSectionProps {
   work: Work[];
-  formatDate: (date?: string) => string;
   highlighted?: boolean;
 }
 
@@ -31,13 +30,11 @@ const getDuration = (start?: string, end?: string) => {
 function WorkCard({
   job,
   index,
-  formatDate,
   highlighted,
   compact = false,
 }: {
   job: Work;
   index: number;
-  formatDate: (date?: string) => string;
   highlighted: boolean;
   compact?: boolean;
 }) {
@@ -66,10 +63,8 @@ function WorkCard({
           {job.name && <p className="text-sm text-accent">{job.name}</p>}
         </div>
         <div className="text-sm text-muted-foreground dark:text-muted-foreground">
-          <p>
-            {formatDate(job.startDate)} — {formatDate(job.endDate)}
-          </p>
-          {getDuration(job.startDate, job.endDate) && (
+          {job.startDate && <p>{formatWorkDates(job)}</p>}
+          {job.endDate && getDuration(job.startDate, job.endDate) && (
             <p className="text-xs text-muted-foreground/80 dark:text-muted-foreground/80">
               {getDuration(job.startDate, job.endDate)}
             </p>
@@ -112,11 +107,7 @@ function WorkCard({
   );
 }
 
-export function ExperienceSection({
-  work,
-  formatDate,
-  highlighted = false,
-}: ExperienceSectionProps) {
+export function ExperienceSection({ work, highlighted = false }: ExperienceSectionProps) {
   const { agenticEra, foundation } = splitWorkByEra(work);
 
   return (
@@ -153,7 +144,6 @@ export function ExperienceSection({
                 key={`${job.name ?? 'role'}-${job.position ?? 'position'}-${job.startDate ?? 'start'}`}
                 job={job}
                 index={index}
-                formatDate={formatDate}
                 highlighted={highlighted}
               />
             ))}
@@ -176,7 +166,6 @@ export function ExperienceSection({
                 key={`${job.name ?? 'role'}-${job.position ?? 'position'}-${job.startDate ?? 'start'}`}
                 job={job}
                 index={agenticEra.length + index}
-                formatDate={formatDate}
                 highlighted={highlighted}
                 compact
               />

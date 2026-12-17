@@ -1,4 +1,4 @@
-import type { Basics, CustomExtensions } from '@/types/json-resume';
+import type { Basics } from '@/types/json-resume';
 import type { RoleType } from './role-filter';
 
 const sanitizeSegment = (value: string) => {
@@ -11,7 +11,6 @@ const sanitizeSegment = (value: string) => {
 
 interface FileNameOptions {
   basics?: Basics;
-  targetRoles?: CustomExtensions['targetRoles'];
   role?: RoleType;
   format: 'pdf' | 'markdown';
   timestamp?: Date;
@@ -19,15 +18,13 @@ interface FileNameOptions {
 
 export function buildDownloadFileName({
   basics,
-  targetRoles,
   role = 'all',
   format,
   timestamp = new Date(),
 }: FileNameOptions) {
   const baseName = basics?.name ?? 'Professional Profile';
   const safeBase = sanitizeSegment(baseName) ?? 'professional-profile';
-  const resolvedRoleLabel =
-    role !== 'all' ? (targetRoles?.[role]?.label ?? role.replace(/-/g, ' ')) : basics?.label;
+  const resolvedRoleLabel = role !== 'all' ? role.replace(/-/g, ' ') : basics?.label;
   const safeRole = resolvedRoleLabel ? sanitizeSegment(resolvedRoleLabel) : null;
   const descriptor = format === 'pdf' ? 'resume' : 'profile';
   const dateSegment = timestamp.toISOString().split('T')[0];

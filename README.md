@@ -2,12 +2,31 @@
 
 Personal portfolio at [escu.dev](https://escu.dev/).
 
-## Project metadata (`.project.json`)
+## Public résumé
 
-Project card inclusion and rendering for `/projects` is driven by per-repo `/.project.json`.
+The homepage, [/work](https://escu.dev/work), print and Markdown views, and
+[/open-source](https://escu.dev/open-source) share the public
+[JSON Resume release](https://github.com/alexcatdad/alexcatdad/releases).
+The open-source list includes projects with GitHub repository URLs.
 
-- Spec and behavior: `docs/project-metadata.md`
-- JSON Schema: `docs/project-meta.schema.json`
+To adopt a release, run the following from the portfolio checkout with the chosen tag.
+
+```sh
+bun run resume:sync resume-v1.0.1
+bun run build
+bunx playwright test
+```
+
+Review the changes under `src/content/resume/` together. The sync command copies
+the tagged `resume.json` into `alex.json` and the attachment prompt into `prompt.md`.
+It records their SHA-256 hashes and tag in `release.json`. Make content edits in
+the profile repository and publish a new tag there. The site validates the local
+snapshot during the build and needs no live profile request.
+
+The copy button on `/work#ask` adapts the attachment instructions and includes
+the complete public JSON. Visitors can preview the text before copying it.
+The role query filters the displayed work history, print view and Markdown.
+The AI prompt and GitHub download always contain the whole public profile.
 
 ## Production deployment
 

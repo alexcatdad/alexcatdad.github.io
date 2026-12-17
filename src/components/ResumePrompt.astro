@@ -1,0 +1,68 @@
+---
+import { createHash } from 'node:crypto';
+import resume from '@/content/resume/alex.json?raw';
+import prompt from '@/content/resume/prompt.md?raw';
+import release from '@/content/resume/release.json';
+
+const repo = 'https://github.com/alexcatdad/alexcatdad';
+const hash = (value: string) => createHash('sha256').update(value).digest('hex');
+if (hash(resume) !== release.resume || hash(prompt) !== release.prompt) {
+  throw new Error(`The résumé snapshot changed. Run bun run resume:sync ${release.tag}`);
+}
+
+const attachment = 'Read the attached resume.json in full, including its custom fields. If you can’t, ask me for the file before answering.';
+if (!prompt.includes(attachment) || resume.includes('</profile>')) {
+  throw new Error('Review the single-paste prompt for this release.');
+}
+const instructions = prompt.replace(attachment, 'Read the entire resume.json below, including its custom fields. No download is needed. If the closing profile tag is missing, ask me to copy the whole block again before answering.');
+const block = `${instructions.trim()}\n\n<profile>\n${resume.trim()}\n</profile>\n`;
+---
+
+<resume-prompt id="ask" class="block scroll-mt-24 border-y border-border py-6">
+  <div class="flex flex-col gap-5 md:flex-row md:items-center md:justify-between">
+    <div class="max-w-xl">
+      <h2 class="font-serif text-2xl text-foreground">Ask your AI assistant about me</h2>
+      <p class="mt-2 leading-relaxed text-muted-foreground">
+        Paste my full profile into a new chat. Ask about a project, compare a job description
+        or request a tailored PDF. No upload or browsing required.
+      </p>
+    </div>
+    <button type="button" class="inline-flex shrink-0 items-center justify-center gap-2 rounded-full bg-primary px-5 py-3 text-sm font-semibold text-primary-foreground hover:opacity-90">
+      <svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+        <rect x="8" y="8" width="13" height="13" rx="3"/><path d="M15 5V4a2 2 0 0 0-2-2H5a3 3 0 0 0-3 3v8a2 2 0 0 0 2 2h1"/>
+      </svg>
+      Copy AI prompt
+    </button>
+  </div>
+  <output class="block text-sm font-medium text-foreground empty:hidden mt-3" aria-live="polite"></output>
+  <div class="mt-4 flex flex-wrap gap-x-5 gap-y-2 text-sm text-primary">
+    <a class="hover:underline" href={`${repo}/blob/${release.tag}/resume.json`}>View JSON on GitHub ↗</a>
+    <a class="hover:underline" href={`${repo}/releases/tag/${release.tag}`}>Release {release.tag.replace('resume-', '')} ↗</a>
+    <a class="hover:underline" href={`${repo}/releases/download/${release.tag}/resume.json`}>Download JSON</a>
+  </div>
+  <details class="mt-2 text-sm">
+    <summary class="w-fit cursor-pointer text-muted-foreground hover:text-foreground">Preview or copy manually</summary>
+    <textarea readonly spellcheck="false" aria-label="Prompt and complete JSON résumé" class="mt-3 h-64 w-full rounded-lg border border-border bg-background p-4 font-mono text-xs leading-relaxed text-foreground">{block}</textarea>
+  </details>
+</resume-prompt>
+
+<script>
+  customElements.define('resume-prompt', class extends HTMLElement {
+    connectedCallback() {
+      const button = this.querySelector('button')!;
+      const field = this.querySelector('textarea')!;
+      const status = this.querySelector('output')!;
+      button.onclick = async () => {
+        try {
+          await navigator.clipboard.writeText(field.value);
+          status.textContent = 'Copied the prompt and full résumé. Paste them into a new chat.';
+        } catch {
+          this.querySelector('details')!.open = true;
+          field.focus();
+          field.select();
+          status.textContent = 'Automatic copying is unavailable. Copy the selected text below.';
+        }
+      };
+    }
+  });
+</script>

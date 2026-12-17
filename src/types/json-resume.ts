@@ -1,8 +1,4 @@
-/**
- * TypeScript types for JSON Resume v1.0.0 schema
- * Based on: https://raw.githubusercontent.com/jsonresume/resume-schema/v1.0.0/schema.json
- */
-
+// Portfolio projection of JSON Resume, including the public profile extensions.
 export type ISO8601Date = string; // Pattern: ^([1-2][0-9]{3}-[0-1][0-9]-[0-3][0-9]|[1-2][0-9]{3}-[0-1][0-9]|[1-2][0-9]{3})$
 
 export interface Location {
@@ -40,6 +36,7 @@ export interface Work {
   url?: string;
   startDate?: ISO8601Date;
   endDate?: ISO8601Date;
+  scheduledEnd?: ISO8601Date;
   summary?: string;
   highlights?: string[];
   keywords?: string[]; // Custom extension
@@ -134,31 +131,8 @@ export interface Meta {
   theme?: string; // Custom extension
 }
 
-export interface TargetRole {
-  label: string;
-  summaryFocus: string;
-  prioritySections: string[];
-  yearsToInclude: number;
-}
-
-export interface CustomExtensions {
-  tagline?: string;
-  targetRoles?: Record<string, TargetRole>;
-  companyPreferences?: {
-    primary?: string;
-    secondary?: string;
-  };
-  coverLetterHooks?: Record<string, string>;
-  keyAchievements?: string[];
-  quantifiableMetrics?: {
-    yearsExperience?: number;
-    teamsLed?: number;
-    companyTypes?: string[];
-    remoteYears?: number;
-  };
-}
-
 export interface JSONResume {
+  programmingLanguages?: string;
   $schema?: string;
   meta?: Meta;
   basics?: Basics;
@@ -173,5 +147,4 @@ export interface JSONResume {
   interests?: Interest[];
   references?: Reference[];
   projects?: Project[];
-  _custom?: CustomExtensions;
 }

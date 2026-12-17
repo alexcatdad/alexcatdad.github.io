@@ -1,311 +1,925 @@
 {
-  "$schema": "https://raw.githubusercontent.com/jsonresume/resume-schema/v1.0.0/schema.json",
-  "meta": {
-    "version": "1.0.0",
-    "lastModified": "2026-07-09",
-    "theme": "elegant",
-    "canonical": "https://registry.jsonresume.org/alexcatdad"
-  },
+  "$schema": "https://cdn.jsdelivr.net/npm/@jsonresume/schema@1.11.0/schema.json",
   "basics": {
     "name": "Alex Alexandrescu",
-    "label": "Agentic Engineer",
-    "pronouns": "he/they",
-    "image": "",
+    "label": "Senior Full-Stack Engineer · Agentic Engineering",
     "email": "alex@escu.dev",
-    "phone": "",
     "url": "https://github.com/alexcatdad",
-    "summary": "Agentic engineer designing human-in-the-loop AI systems and developer tooling. 15+ years of full-stack product delivery — from schema design and API contracts to polished UI — now applied to agent orchestration, tool-use architecture, and MCP-native workflows. Founded and operated a development agency, led distributed teams across time zones, and ships open-source tools daily.",
+    "location": {
+      "city": "Bucharest",
+      "region": "Bucharest Metropolitan Area",
+      "countryCode": "RO"
+    },
     "profiles": [
-      {
-        "network": "LinkedIn",
-        "username": "alexalexandrescu",
-        "url": "https://linkedin.com/in/alexalexandrescu"
-      },
       {
         "network": "GitHub",
         "username": "alexcatdad",
         "url": "https://github.com/alexcatdad"
       }
     ],
-    "location": {
-      "city": "Bucharest",
-      "region": "Bucharest Metropolitan Area",
-      "countryCode": "RO"
-    },
-    "workPreferences": {
-      "remote": true,
-      "hybrid": true,
-      "onsite": false,
-      "relocate": false,
-      "regions": ["EEA"],
-      "note": "Open to remote and hybrid opportunities anywhere in the EEA"
+    "summary": "I build AI products and help engineers use coding agents in their day-to-day work. I turn recurring code review feedback into reusable skills and put checks in CI where the result can be tested. I built Scratchpad so Claude Code and Codex can share decisions across worktrees. I’ve also founded a development agency, managed engineers and helped companies across Europe build remote teams. I started in software in 2010.",
+    "custom": {
+      "pronouns": "he/they",
+      "country": "Romania",
+      "timeZone": "Europe/Bucharest"
     }
   },
   "work": [
     {
-      "name": "Jouncetech",
+      "name": "Asource",
       "position": "Full-Stack Developer",
-      "url": "",
-      "startDate": "2026-01",
-      "summary": "Full-stack development on asource, a TypeScript workflow platform for regulated finance, legal, procurement, and compliance operations. The platform turns documents and business events into tenant-scoped workflows with contract and policy checks, human review, durable execution, and auditable outcomes.",
+      "startDate": "2025-12-01",
+      "summary": "I rebuilt Asource’s invoice compliance platform. I was the sole developer on that product, responsible for the API, frontend and invoice verification pipeline.",
       "highlights": [
-        "Built across the React/React Flow frontend, Elysia API, PostgreSQL data model, and Temporal worker/runtime surfaces for document-native workflow execution",
-        "Shipped tenant-scoped workflow and review flows for invoice ingestion, contract compliance, policy checks, notifications, and operational auditability",
-        "Improved local and deployment workflows around Bun/Turborepo, managed dev-stack, Playwright coverage, GitHub Actions, and Woodpecker CI"
+        "Built the invoice verification pipeline from intake to human review. Reviewers see the disputed line next to the contract text that could explain it and can ask the supplier for missing evidence.",
+        "Reconstructed undocumented requirements during the move from Flask and Vue to TypeScript. Swedish suppliers still used Svefaktura, a different XML schema. That discovery helped motivate my public invoice normalization library.",
+        "Built the React review interface, Elysia API, PostgreSQL data model and Temporal workflows. Improved local development and deployment workflows with Playwright, GitHub Actions and Woodpecker CI."
       ],
-      "keywords": [
-        "TypeScript",
-        "React",
-        "React Flow",
-        "Elysia",
-        "PostgreSQL",
-        "Temporal",
-        "Bun",
-        "Turborepo",
-        "Playwright",
-        "Workflow Automation",
-        "Document Ingestion",
-        "Human-in-the-Loop"
-      ],
-      "roles": ["ic-senior", "ai-engineer"]
+      "custom": {
+        "keywords": [
+          "TypeScript",
+          "React",
+          "React Flow",
+          "Elysia",
+          "PostgreSQL",
+          "Temporal",
+          "Bun",
+          "Turborepo",
+          "Playwright",
+          "Workflow Automation",
+          "Document Ingestion",
+          "Human-in-the-Loop"
+        ],
+        "roles": [
+          "ic-senior",
+          "ai-engineer"
+        ],
+        "caseStudy": {
+          "problem": "A weekend surcharge can be legitimate. Comparing the invoice to the base price by hand also means checking exceptions such as out-of-hours rates and indexation.",
+          "decision": "I built a review path for charges the evidence couldn’t settle. The pipeline chunks contracts, creates embeddings and uses an LLM to extract pricing facts. Retrieval-augmented generation (RAG) brings relevant contract terms into the check for each invoice line. I kept the retrieved passages with the finding so the reviewer can check the reasoning.",
+          "example": "An invoice lists a weekend rate but gives no service date. The reviewer sees the line, the prompt and the relevant contract excerpts. The reviewer chooses between three options. They can ask the vendor for clarification using a model-drafted message, approve the invoice, or reject it and refer it to finance for reconsideration.",
+          "scope": "My sole-developer role was specific to this platform. The company’s overall staffing is outside this example. My separate public work on invoice formats demonstrates parsing and testing. It doesn’t document Asource’s internal decision rules."
+        },
+        "contract": {
+          "engagement": "Full-time contract following consulting",
+          "statusAsOf": "2026-12-17",
+          "status": "Active on the profile date",
+          "scheduledEnd": "2026-12-22",
+          "timeline": "Full-time from 1 December 2025. Active as of 17 December 2026. Scheduled end 22 December 2026. The actual end or any extension is unconfirmed."
+        },
+        "languageScope": "I didn’t use Go on the invoice compliance platform. My professional Go work predates Asource."
+      }
     },
     {
       "name": "Conversy",
       "position": "Software Architect & Engineering Consultant",
-      "url": "",
       "startDate": "2023-01",
       "endDate": "2025-11",
-      "summary": "Voice biometric analysis startup using ML for speaker identification. Full vertical ownership: database schema, API architecture, authentication, and production UI. Designed and shipped the company's first LLM-powered agent pipeline and frontend for the ML platform.",
+      "summary": "I owned architecture and delivery across the database, API, authentication and production frontend in a team of three. The voice biometrics platform handled speech-to-text, speaker identification and transcript analysis.",
       "highlights": [
-        "Designed and shipped LangGraph-based agent pipeline — processes transcriptions through dependency-aware question graphs with human-in-the-loop review",
-        "Architected full backend as foundation for agent-facing tool endpoints — database schema, API contracts, authentication, rate limiting",
-        "Built first production frontend for the ML platform (Next.js, TypeScript, Tailwind CSS) including agent output review interfaces",
-        "Achieved 90% daily deployment success rate with trunk-based development — iterative agent development shipped continuously"
+        "Designed and shipped Conversy’s first LLM pipeline for transcript analysis. I used LangGraph to model which questions depended on earlier answers and built a way for people to review the results.",
+        "Built the ML platform’s first production frontend with Next.js, TypeScript and Tailwind CSS.",
+        "Designed the database schema and API contracts. Implemented authentication and rate limiting.",
+        "Built internal CI and verification tools in Go."
       ],
-      "keywords": [
-        "LangGraph",
-        "Agent Orchestration",
-        "Human-in-the-Loop",
-        "Next.js",
-        "TypeScript",
-        "Tailwind CSS",
-        "PostgreSQL",
-        "REST APIs",
-        "Bun"
+      "custom": {
+        "keywords": [
+          "LangGraph",
+          "Agent Orchestration",
+          "Human-in-the-Loop",
+          "Next.js",
+          "TypeScript",
+          "Tailwind CSS",
+          "PostgreSQL",
+          "REST APIs",
+          "Bun",
+          "Go"
+        ],
+        "teamSize": 3,
+        "roles": [
+          "architect",
+          "ic-senior",
+          "consultant",
+          "ai-engineer"
+        ],
+        "goScope": "The dates of the Go work within this engagement are undocumented.",
+        "productScope": "Speech-to-text and speaker identification were capabilities of the platform. My own AI delivery was the transcript analysis pipeline and review interface."
+      }
+    },
+    {
+      "name": "Independent consulting",
+      "position": "Software engineering and technical due diligence",
+      "summary": "I take on short assignments when a team needs a specific skill or help recovering a service. My first technical due diligence engagement was in 2016. From around 2021 I regularly took on short projects alongside other roles.",
+      "highlights": [
+        "Built customer-facing and internal Go APIs in 2024–2025. Worked on logging, concurrent request handling and keeping memory allocations low.",
+        "Migrated CI from CircleCI to GitHub Actions and tuned runner usage and CI minutes. Connected Jira to GitHub, introduced local integration tests and added Playwright browser checks for applications with single sign-on.",
+        "An S3 path changed and static assets stopped loading. I restored service by rolling the CDN back to its last working configuration, traced the cause and delivered an incident report with prevention recommendations.",
+        "Conducted engineering reviews for acquisition or IPO due diligence. Examined controls for personal data exposure and GDPR requirements and checked library licenses against proposed contract terms. Legal advice was outside my scope."
       ],
-      "teamSize": 3,
-      "roles": ["architect", "ic-senior", "consultant", "ai-engineer"]
+      "custom": {
+        "delivery": "These were separate short engagements. The 2024–2025 dates refer to the Go APIs. The CI migration, automation and incident recovery work are undated. Specific CI savings, request volumes and benchmark figures are undocumented.",
+        "keywords": [
+          "Go",
+          "Golang",
+          "S3",
+          "CDN",
+          "CI/CD",
+          "Jira",
+          "Playwright",
+          "Technical due diligence"
+        ]
+      }
     },
     {
       "name": "Technically Correct",
       "position": "Founder & Lead Engineer",
-      "url": "",
       "startDate": "2021-09",
       "endDate": "2022-12",
-      "summary": "Founded software development agency. Built team, acquired clients, delivered projects. Closed operations responsibly after market shift.",
+      "summary": "Founded a software development agency, won client work and led delivery on five production projects.",
       "highlights": [
-        "Founded agency (team of 24) delivering 5 production projects — multi-system orchestration experience informing agent workflow design"
+        "Managed five direct reports within a 24-person team that included contractors and nontechnical staff.",
+        "One engagement through the agency was the oetker.com rebuild for RCKT."
       ],
-      "keywords": ["Agency Leadership", "Team Building", "Client Management"],
-      "teamSize": 24,
-      "roles": ["founder", "manager", "ic-senior", "ai-engineer"]
+      "custom": {
+        "keywords": [
+          "Agency Leadership",
+          "Team Building",
+          "Client Management"
+        ],
+        "teamSize": 24,
+        "roles": [
+          "founder",
+          "manager",
+          "ic-senior"
+        ],
+        "directReports": 5
+      }
     },
     {
       "name": "RCKT",
       "position": "Senior Software Engineer",
-      "url": "",
       "startDate": "2021-11",
       "endDate": "2022-07",
-      "summary": "Contract engagement through Technically Correct. Berlin-based agency project.",
+      "summary": "Contracted through Technically Correct with a Berlin-based agency.",
       "highlights": [
-        "Rebuilt oetker.com — greenfield architecture decisions mirroring modern tool-chain design patterns"
+        "Made architecture decisions and rebuilt oetker.com."
       ],
-      "keywords": ["Next.js", "Tailwind CSS", "CI/CD"],
-      "teamSize": 10,
-      "roles": ["architect", "ic-senior", "contractor", "ai-engineer"]
+      "custom": {
+        "keywords": [
+          "Next.js",
+          "Tailwind CSS",
+          "CI/CD"
+        ],
+        "teamSize": 10,
+        "roles": [
+          "architect",
+          "ic-senior",
+          "contractor"
+        ]
+      }
     },
     {
       "name": "FANtium",
       "position": "Technical Product Manager",
-      "url": "",
       "startDate": "2022-06",
       "endDate": "2023-01",
-      "summary": "Sports technology startup. Hybrid technical and product role.",
+      "summary": "Sports technology startup.",
       "highlights": [
-        "Bridged engineering and product, translating business requirements to technical specs — the same translation layer needed for agent-to-human interfaces"
+        "Translated business requirements into technical specifications and coordinated work across engineering and product."
       ],
-      "keywords": ["Product Management", "Technical Leadership", "Agile"],
-      "teamSize": 4,
-      "roles": ["manager", "product", "ai-engineer"]
+      "custom": {
+        "keywords": [
+          "Product Management",
+          "Technical Leadership",
+          "Agile"
+        ],
+        "teamSize": 4,
+        "roles": [
+          "manager",
+          "product"
+        ]
+      }
     },
     {
       "name": "Marley Spoon",
       "position": "Engineering Manager",
-      "url": "",
       "startDate": "2021-06",
       "endDate": "2021-10",
-      "summary": "Meal kit delivery company. Project-based engagement.",
+      "summary": "Project-based engagement at a meal kit delivery company.",
       "highlights": [
-        "Led 8 engineers migrating legacy PHP to Next.js with containerized CI/CD — large-scale system migration applicable to agent infrastructure"
+        "Led eight engineers in migrating a legacy PHP application to Next.js with containerized CI/CD."
       ],
-      "keywords": ["Engineering Management", "Next.js", "Kubernetes", "AWS"],
-      "teamSize": 8,
-      "roles": ["manager", "ic-senior", "ai-engineer"]
+      "custom": {
+        "keywords": [
+          "Engineering Management",
+          "Next.js",
+          "Kubernetes",
+          "AWS"
+        ],
+        "teamSize": 8,
+        "roles": [
+          "manager",
+          "ic-senior"
+        ],
+        "scope": "Eight engineers worked on the migration. The reporting structure is undocumented."
+      }
     },
     {
       "name": "MVP Match",
       "position": "Head of Technical Operations",
-      "url": "",
       "startDate": "2020-05",
       "endDate": "2021-06",
       "summary": "Berlin-based technical talent marketplace.",
       "highlights": [
-        "Built technical validation pipeline (310+ profiles, 65% acceptance) — structured evaluation at scale, paralleling agent output quality assessment"
+        "Built client teams ranging from one generalist to 15–20 people. Owned sourcing, screening, recruitment, setup, onboarding and training.",
+        "Built a technical screening process. The process covered more than 310 candidate profiles and had a 65% acceptance rate.",
+        "Handed daily leadership to product and project managers and stayed responsible for escalations.",
+        "Gave talks and advised companies in Germany and across the EU on remote hiring, candidate fit and building working relationships."
       ],
-      "keywords": ["Technical Operations", "Talent Management", "Consulting"],
-      "roles": ["manager", "operations", "ai-engineer"]
+      "custom": {
+        "keywords": [
+          "Technical Operations",
+          "Talent Management",
+          "Consulting"
+        ],
+        "roles": [
+          "manager",
+          "operations"
+        ],
+        "scope": "The screening figures cover the process as a whole. My own screening volume is undocumented."
+      }
     },
     {
       "name": "ADAMOS",
       "position": "Engineering Manager",
-      "url": "",
       "startDate": "2019-01",
       "endDate": "2020-12",
-      "summary": "Darmstadt-based IIoT company.",
+      "summary": "Industrial IoT company based in Darmstadt.",
       "highlights": [
-        "Led greenfield IoT platform team of 7 — API contracts and plugin marketplace paralleling MCP tool-registry design"
+        "Led a seven-person team building a new industrial IoT platform, including its API contracts and plugin marketplace."
       ],
-      "keywords": ["Engineering Management", "IIoT", "React", "API Design"],
-      "teamSize": 7,
-      "roles": ["manager", "architect"]
+      "custom": {
+        "keywords": [
+          "Engineering Management",
+          "IIoT",
+          "React",
+          "API Design"
+        ],
+        "teamSize": 7,
+        "roles": [
+          "manager",
+          "architect"
+        ]
+      }
     },
     {
       "name": "MVP Factory",
       "position": "Engineering Manager",
-      "url": "",
       "startDate": "2019-05",
       "endDate": "2020-05",
       "summary": "Software development consultancy.",
       "highlights": [
-        "Managed concurrent multi-client delivery — parallel workstream orchestration mapping to multi-agent coordination"
+        "Managed concurrent client work. On my largest project seven people reported directly to me, four developers, two QA engineers and a designer.",
+        "Gave talks and advised companies in Germany and across the EU on remote hiring, candidate fit and building working relationships."
       ],
-      "keywords": ["Engineering Management", "Client Delivery", "Consulting"],
-      "roles": ["manager"]
+      "custom": {
+        "keywords": [
+          "Engineering Management",
+          "Client Delivery",
+          "Consulting"
+        ],
+        "roles": [
+          "manager"
+        ],
+        "teamSize": 7,
+        "maxDirectReports": 7
+      }
     },
     {
       "name": "MVP Factory",
       "position": "Technical Lead",
-      "url": "",
       "startDate": "2017-08",
       "endDate": "2019-05",
-      "summary": "Built and scaled distributed JavaScript development teams.",
+      "summary": "Software development consultancy.",
       "highlights": [
-        "Scaled distributed JavaScript developer network — remote-first quality governance at distance"
+        "Built and scaled distributed JavaScript development teams."
       ],
-      "keywords": ["Technical Leadership", "JavaScript", "Team Building"],
-      "roles": ["lead", "ic-senior"]
+      "custom": {
+        "keywords": [
+          "Technical Leadership",
+          "JavaScript",
+          "Team Building"
+        ],
+        "roles": [
+          "lead",
+          "ic-senior"
+        ]
+      }
     },
     {
       "name": "Stefanini EMEA",
       "position": "JavaScript Tech Lead",
-      "url": "",
       "startDate": "2016-10",
       "endDate": "2017-08",
       "summary": "Global IT services company.",
       "highlights": [
-        "Led JavaScript across diverse outsourcing engagements — rapid context switching across codebases"
+        "Led JavaScript development across client outsourcing engagements."
       ],
-      "keywords": ["JavaScript", "Angular", "Technical Leadership"],
-      "roles": ["lead"]
+      "custom": {
+        "keywords": [
+          "JavaScript",
+          "Angular",
+          "Technical Leadership"
+        ],
+        "roles": [
+          "lead"
+        ]
+      }
     },
     {
       "name": "Talkbe",
       "position": "Angular 2 Developer",
-      "url": "",
       "startDate": "2016-05",
       "endDate": "2016-10",
-      "summary": "Pre-LLM conversational AI startup.",
+      "summary": "Chatbot startup.",
       "highlights": [
-        "Pre-LLM conversational AI startup — built analytics dashboard for chatbot campaign performance"
+        "Built an Angular 2 dashboard for tracking chatbot campaign performance."
       ],
-      "keywords": ["Angular 2", "Analytics", "Conversational AI"],
-      "roles": ["ic-mid"]
+      "custom": {
+        "keywords": [
+          "Angular 2",
+          "Analytics",
+          "Conversational AI"
+        ],
+        "roles": [
+          "ic-mid"
+        ]
+      }
     },
     {
       "name": "Teads Studio (formerly Brainient)",
       "position": "Rich Media Engineer",
-      "url": "",
       "startDate": "2014-07",
       "endDate": "2016-05",
-      "summary": "Ad tech company.",
+      "summary": "Advertising technology company.",
       "highlights": [
-        "Rich media engineering (interactive video, canvas games) — creative programming under strict performance constraints"
+        "Built interactive video and canvas games with strict performance requirements."
       ],
-      "keywords": ["JavaScript", "HTML5", "Canvas", "Ad Tech"],
-      "roles": ["ic-mid"]
+      "custom": {
+        "keywords": [
+          "JavaScript",
+          "HTML5",
+          "Canvas",
+          "Ad Tech"
+        ],
+        "roles": [
+          "ic-mid"
+        ]
+      }
     },
     {
       "name": "eMAG",
       "position": "PHP Developer",
-      "url": "",
       "startDate": "2014-03",
       "endDate": "2014-05",
-      "summary": "Romania's largest online retailer.",
-      "highlights": ["E-commerce feature delivery on Romania's largest online retailer platform"],
-      "keywords": ["PHP", "Symfony", "E-commerce"],
-      "roles": ["ic-junior", "contractor"]
+      "summary": "Romanian online retailer.",
+      "highlights": [
+        "Developed features for the e-commerce platform using PHP and Symfony."
+      ],
+      "custom": {
+        "keywords": [
+          "PHP",
+          "Symfony",
+          "E-commerce"
+        ],
+        "roles": [
+          "ic-junior",
+          "contractor"
+        ]
+      }
     },
     {
       "name": "KUBIS Interactive",
       "position": "Web Developer",
-      "url": "",
       "startDate": "2012-08",
       "endDate": "2014-03",
-      "summary": "Major Romanian digital agency.",
+      "summary": "Romanian digital agency.",
       "highlights": [
-        "Full-stack agency work (Laravel, AWS, MongoDB) — built one of Romania's most-visited Facebook contest campaigns"
+        "Built full-stack projects with Laravel, AWS, and MongoDB, including a Facebook contest campaign."
       ],
-      "keywords": ["Laravel", "PHP", "MongoDB", "AWS"],
-      "roles": ["ic-junior", "ic-mid"]
+      "custom": {
+        "keywords": [
+          "Laravel",
+          "PHP",
+          "MongoDB",
+          "AWS"
+        ],
+        "roles": [
+          "ic-junior",
+          "ic-mid"
+        ]
+      }
     },
     {
       "name": "Stefanini Infinit (Infinit Agency)",
       "position": "Flash Developer",
-      "url": "",
       "startDate": "2011-10",
       "endDate": "2012-08",
       "summary": "Digital agency.",
-      "highlights": ["Early career: Flash/AR mobile apps and experimental interactive media"],
-      "keywords": ["Flash", "ActionScript", "Adobe Air"],
-      "roles": ["ic-junior"]
+      "highlights": [
+        "Developed Flash and augmented reality mobile apps and experimental interactive media."
+      ],
+      "custom": {
+        "keywords": [
+          "Flash",
+          "ActionScript",
+          "Adobe Air"
+        ],
+        "roles": [
+          "ic-junior"
+        ]
+      }
     },
     {
       "name": "SIVECO Romania",
       "position": "Freelance Flash Developer",
-      "url": "",
       "startDate": "2010-02",
       "endDate": "2011-10",
       "summary": "Educational software company.",
       "highlights": [
-        "First role: transformed educational materials into interactive experiences with knowledge validation"
+        "Converted educational materials into interactive Flash content with knowledge checks."
       ],
-      "keywords": ["Flash", "Educational Software", "E-Learning"],
-      "roles": ["ic-junior", "contractor"]
+      "custom": {
+        "keywords": [
+          "Flash",
+          "Educational Software",
+          "E-Learning"
+        ],
+        "roles": [
+          "ic-junior",
+          "contractor"
+        ]
+      }
     }
   ],
-  "volunteer": [
+  "projects": [
     {
-      "organization": "Independent Cat Rescue Network",
-      "position": "Rescue Volunteer",
-      "url": "",
-      "startDate": "2022-01",
-      "endDate": "",
-      "summary": "Collaborate with individual rescuers, veterinarians, and sanctuaries on cat rescue and adoption operations.",
+      "name": "Scratchpad",
+      "description": "I wanted to see what Claude and Codex were doing in separate worktrees and why. I built a shared record of work, decisions and the business rules behind them.",
       "highlights": [
-        "Transport cats between foster homes, veterinary clinics, and adoption events",
-        "Foster and socialize cats preparing them for adoption",
-        "Consult with potential adopters on cat selection and care",
-        "Coordinate with veterinary professionals on medical care"
+        "Other engineers wanted single sign-on (SSO) for Scratchpad. I added GitHub OAuth to the dashboard so they could use their GitHub account. I kept independent passkey access. The browser tests cover both sign-in paths.",
+        "When a feature comes back after being removed, an agent can find the original decision, flag the change and point to code worth recovering.",
+        "The Go server embeds a React dashboard. SQLite is the default, with PostgreSQL and AI retrieval optional. Search also works without a model.",
+        "If a client loses the server’s reply, its local queue can retry with the same request identity. The queue encrypts pending captures and persists the project and request identity before sending.",
+        "A bare date used to enter the offline queue and fail later at the server. I moved validation to the CLI so the user can supply a UTC timestamp or omit an unknown time. The regression test checks that a bare date fails before queueing."
+      ],
+      "keywords": [
+        "Go",
+        "React",
+        "SQLite",
+        "PostgreSQL",
+        "AI agents",
+        "Claude Code",
+        "Codex",
+        "GitHub OAuth",
+        "Passkeys"
+      ],
+      "url": "https://github.com/alexcatdad/scratchpad",
+      "custom": {
+        "evidence": [
+          "https://github.com/alexcatdad/scratchpad/blob/6b269dd6a81225b13068b59a468a48fe1f286f59/README.md#L7-L13",
+          "https://github.com/alexcatdad/scratchpad/blob/6b269dd6a81225b13068b59a468a48fe1f286f59/mcp/internal/localcapture/service.go#L401-L429",
+          "https://github.com/alexcatdad/scratchpad/blob/6b269dd6a81225b13068b59a468a48fe1f286f59/mcp/internal/localcapture/store.go#L336-L342",
+          "https://github.com/alexcatdad/scratchpad/blob/6b269dd6a81225b13068b59a468a48fe1f286f59/skills/scratchpad-memory/SKILL.md#L57-L72",
+          "https://github.com/alexcatdad/scratchpad/blob/5f7021e31445a7f4d01a9594bc11c38ac08fbc30/mcp/internal/scratchpad/tools.go#L83-L93",
+          "https://github.com/alexcatdad/scratchpad/blob/5f7021e31445a7f4d01a9594bc11c38ac08fbc30/mcp/internal/scratchpad/localcapture_test.go#L129-L153",
+          "https://github.com/alexcatdad/scratchpad/blob/6b269dd6a81225b13068b59a468a48fe1f286f59/README.md#L17-L19",
+          "https://github.com/alexcatdad/scratchpad/blob/6b269dd6a81225b13068b59a468a48fe1f286f59/tests/go-github.spec.ts#L236-L255",
+          "https://github.com/alexcatdad/scratchpad/blob/6b269dd6a81225b13068b59a468a48fe1f286f59/tests/go-github.spec.ts#L355-L389"
+        ],
+        "use": "I open sourced Scratchpad and know other people use it."
+      }
+    },
+    {
+      "name": "Skills",
+      "description": "I write reusable skills for coding agents. One helps a developer decide where a rule belongs. Another gives agents a way to run builds and tests in a disposable GitHub Codespace.",
+      "keywords": [
+        "AI agents",
+        "Developer tooling",
+        "Workflow automation",
+        "Claude Code",
+        "Codex",
+        "GitHub Codespaces",
+        "Test harnesses"
+      ],
+      "url": "https://github.com/alexcatdad/skills",
+      "highlights": [
+        "A successful build can still leave a machine running. The harness checks ownership before deleting a Codespace, verifies cleanup and fails the run if the resource is still there.",
+        "I use synthetic failure cases to test the runner without provisioning a real Codespace. They include a lost response during creation and cleanup that fails after a successful test."
+      ],
+      "custom": {
+        "evidence": [
+          "https://github.com/alexcatdad/skills/blob/e850f2b107f76f6e7f449e21c3d07d975059f451/README.md#L1-L12",
+          "https://github.com/alexcatdad/skills/blob/e850f2b107f76f6e7f449e21c3d07d975059f451/skills/codespace-sandbox/SKILL.md#L17-L43",
+          "https://github.com/alexcatdad/skills/blob/e850f2b107f76f6e7f449e21c3d07d975059f451/skills/codespace-sandbox/SKILL.md#L69-L93",
+          "https://github.com/alexcatdad/skills/blob/e850f2b107f76f6e7f449e21c3d07d975059f451/skills/codespace-sandbox/scripts/run.sh#L113-L146",
+          "https://github.com/alexcatdad/skills/blob/e850f2b107f76f6e7f449e21c3d07d975059f451/tests/skills/codespace-smoke.sh#L183-L216",
+          "https://github.com/alexcatdad/skills/blob/e850f2b107f76f6e7f449e21c3d07d975059f451/skills/agent-instructions/SKILL.md#L10-L22"
+        ]
+      }
+    },
+    {
+      "name": "Agent hooks",
+      "description": "I keep common guidance and hooks for Claude Code and Codex in my dotfiles. One hook catches an agent trying to finish a task while a background job still needs a handoff.",
+      "highlights": [
+        "The tests distinguish an unreported job from a job that has already been reported or is monitored. The hook gives the agent one chance to explain how the job will be followed up.",
+        "A separate table of 37 command cases makes changes to the rules reviewable."
+      ],
+      "keywords": [
+        "Claude Code",
+        "Codex",
+        "Agent hooks",
+        "Shell",
+        "Developer tooling"
+      ],
+      "url": "https://github.com/alexcatdad/dotfiles",
+      "custom": {
+        "evidence": [
+          "https://github.com/alexcatdad/dotfiles/blob/e39cc2dedea1c537709042ad888e68c56983ac51/SKILL-SOURCES.md#L3-L21",
+          "https://github.com/alexcatdad/dotfiles/blob/e39cc2dedea1c537709042ad888e68c56983ac51/home/.config/agent-hooks/agent-hook.sh#L92-L106",
+          "https://github.com/alexcatdad/dotfiles/blob/e39cc2dedea1c537709042ad888e68c56983ac51/scripts/agent-hook-cases.tsv#L1-L37",
+          "https://github.com/alexcatdad/dotfiles/blob/e39cc2dedea1c537709042ad888e68c56983ac51/scripts/test.sh#L37-L59"
+        ]
+      }
+    },
+    {
+      "name": "PR Nanny",
+      "description": "Catnap became PR Nanny. I turned my SwiftUI Git dashboard into a read-only macOS pull request monitor because strict review deadlines across organizations made it easy to miss a request.",
+      "highlights": [
+        "A Swift menu bar app and Go helper show my open PRs, individual and team review requests, approvals and CI. The app marks incomplete CI results as unavailable and makes no merge-readiness prediction.",
+        "The monitor works across repositories accessible to one active GitHub account at a time. Switching accounts resets the monitoring baseline."
+      ],
+      "keywords": [
+        "Go",
+        "GitHub",
+        "CI",
+        "Code review",
+        "Swift",
+        "macOS"
+      ],
+      "url": "https://github.com/alexcatdad/pr-nanny",
+      "custom": {
+        "evidence": [
+          "https://github.com/alexcatdad/pr-nanny/blob/98431d094a18dab1704b1b0d6993f1fd9fe2420a/internal/core/monitor.go#L106-L118",
+          "https://github.com/alexcatdad/pr-nanny/blob/98431d094a18dab1704b1b0d6993f1fd9fe2420a/internal/core/monitor_test.go#L453-L488",
+          "https://github.com/alexcatdad/pr-nanny/blob/98431d094a18dab1704b1b0d6993f1fd9fe2420a/internal/core/monitor_test.go#L193-L263"
+        ],
+        "predecessor": "Catnap",
+        "use": "I open sourced PR Nanny and know other people use it."
+      }
+    },
+    {
+      "name": "Paw Proxy",
+      "description": "A Go CLI that gives parallel Git worktrees unique local URLs and free ports.",
+      "highlights": [
+        "Gives branches checked out in different Git worktrees distinct local names so a browser tab identifies the checkout it is testing. It finds a free port, passes it to the dev server and routes requests to that port.",
+        "Uses trusted HTTPS for local authentication callbacks and proxies WebSocket connections for features such as hot reload."
+      ],
+      "keywords": [
+        "Go",
+        "CLI",
+        "HTTPS",
+        "WebSockets",
+        "Git worktrees"
+      ],
+      "url": "https://github.com/alexcatdad/paw-proxy",
+      "custom": {
+        "readme": "https://github.com/alexcatdad/paw-proxy/blob/a197ba8fe9b9798f1af5b102911bb3c1e1deee2b/README.md",
+        "evidence": [
+          "https://github.com/alexcatdad/paw-proxy/blob/d9e01429168ba34edc95598fa0ec9f2ad60b04dc/internal/api/routes.go#L54-L72",
+          "https://github.com/alexcatdad/paw-proxy/blob/d9e01429168ba34edc95598fa0ec9f2ad60b04dc/internal/proxy/proxy.go#L150-L185"
+        ]
+      }
+    },
+    {
+      "name": "Paw",
+      "description": "A retired Go dotfiles manager, superseded by CLI agents.",
+      "keywords": [
+        "Go",
+        "CLI",
+        "Dotfiles"
+      ]
+    },
+    {
+      "name": "My Mac CI",
+      "description": "I had spare capacity on two Macs and a home lab that needed CI. I built a native runner manager so I could keep private workloads local and reclaim the machines when I needed them.",
+      "highlights": [
+        "A Swift app supervises a Go helper using GitHub Actions runner scale sets. Each job runs in a fresh Linux ARM64 VM via Apple containers. I chose them for faster startup and shutdown and lower resource use than Docker in my setup.",
+        "In a trial, the queue stalled because GitHub reported demand at job completion and sent no update when the VM exited. I separated three things. GitHub sets the target number of jobs, which can stay the same. A finished runner leaves the active count immediately. Its CPU and memory stay reserved until exit, when the scheduler rechecks whether another job fits the available capacity.",
+        "The menu bar shows activity. Pausing a label lets running jobs finish while preventing new starts. The aim is to use fewer hosted minutes without tying up my Macs."
+      ],
+      "keywords": [
+        "Swift",
+        "Go",
+        "macOS",
+        "GitHub Actions",
+        "Linux ARM64"
+      ],
+      "url": "https://github.com/alexcatdad/my-mac-ci",
+      "custom": {
+        "evidence": [
+          "https://github.com/alexcatdad/my-mac-ci/blob/8747a4c603d3e050d985709c5740d5f8919eceee/docs/SPEC.md#L23-L26",
+          "https://github.com/alexcatdad/my-mac-ci/blob/8747a4c603d3e050d985709c5740d5f8919eceee/internal/scheduler/scheduler.go#L85-L126",
+          "https://github.com/alexcatdad/my-mac-ci/blob/8747a4c603d3e050d985709c5740d5f8919eceee/internal/scheduler/scheduler_test.go#L47-L58"
+        ]
+      }
+    },
+    {
+      "name": "CI Actions",
+      "description": "I reuse linting, container build and GitHub Pages automation across projects with a similar stack.",
+      "highlights": [
+        "I use prebuilt images to cut repeated setup and reduce supply-chain exposure. Each project owns its own release policy.",
+        "The shared workflow uses rootless image builds. For pull requests from forks, it skips remote layer caching and removes cache credentials from the build environment."
+      ],
+      "keywords": [
+        "GitHub Actions",
+        "GitHub Pages",
+        "CI",
+        "Containers"
+      ],
+      "url": "https://github.com/alexcatdad/ci-actions",
+      "custom": {
+        "evidence": [
+          "https://github.com/alexcatdad/ci-actions/blob/c8565961b888546c821d30fdb06c484a2c71ff3e/.github/workflows/validate-pr.yml#L1-L37",
+          "https://github.com/alexcatdad/ci-actions/blob/c8565961b888546c821d30fdb06c484a2c71ff3e/.github/workflows/image-build.yml#L1-L35",
+          "https://github.com/alexcatdad/ci-actions/blob/c8565961b888546c821d30fdb06c484a2c71ff3e/.github/workflows/image-build.yml#L135-L143",
+          "https://github.com/alexcatdad/ci-actions/blob/c8565961b888546c821d30fdb06c484a2c71ff3e/.github/workflows/image-build.yml#L196-L200"
+        ]
+      }
+    },
+    {
+      "name": "Release Tools",
+      "description": "I wanted one way to sign Apple releases locally across my apps while keeping signing credentials outside CI.",
+      "keywords": [
+        "Apple code signing",
+        "Release automation",
+        "macOS"
+      ],
+      "url": "https://github.com/alexcatdad/release-tools",
+      "highlights": [
+        "A Go CLI coordinates versioning, signing, notarization and publication. Projects supply their own build and test steps.",
+        "A lost response doesn’t prove publication failed. On retry the tool checks the tag commit and release assets before adopting an existing release."
+      ],
+      "custom": {
+        "evidence": [
+          "https://github.com/alexcatdad/release-tools/blob/0ec8caddaea8b8159c81a09492ac156ee2fa0980/README.md#L3-L12",
+          "https://github.com/alexcatdad/release-tools/blob/0ec8caddaea8b8159c81a09492ac156ee2fa0980/internal/release/publish.go#L91-L119"
+        ]
+      }
+    },
+    {
+      "name": "USB Boop",
+      "description": "I built this read-only macOS menu bar app to sort hundreds of USB cables. It reports the speed negotiated by the device and host. A slow microphone can connect below a cable’s maximum speed.",
+      "highlights": [
+        "Uses Swift and IOKit to report negotiated USB speeds and notify users when devices connect."
+      ],
+      "keywords": [
+        "Swift",
+        "IOKit",
+        "USB",
+        "macOS"
+      ],
+      "url": "https://github.com/alexcatdad/usb-boop",
+      "custom": {
+        "evidence": [
+          "https://github.com/alexcatdad/usb-boop/blob/0b82aa2e5c6185a8338531d60b4c68e2fdc5ab98/Sources/USBBoopKit/IOKitUSBMonitor.swift#L66-L121",
+          "https://github.com/alexcatdad/usb-boop/blob/0b82aa2e5c6185a8338531d60b4c68e2fdc5ab98/README.md#L28-L32"
+        ]
+      }
+    },
+    {
+      "name": "MenuBarKit",
+      "description": "A reusable Swift 6 toolkit for consistent macOS menu bar interfaces.",
+      "keywords": [
+        "Swift 6",
+        "macOS",
+        "Menu bar"
+      ],
+      "url": "https://github.com/alexcatdad/menubar-kit",
+      "highlights": [
+        "Extracted tray, status and notification components from Scratchpad and reused them in Paw Proxy, PR Nanny and USB Boop.",
+        "Status has a symbol and a VoiceOver label, and notifications are opt-in. The toolkit uses Swift 6 with strict concurrency.",
+        "A second SwiftUI image disappeared in the menu bar, so the toolkit draws its attention badge into the same template image as its icon."
+      ],
+      "custom": {
+        "readme": "https://github.com/alexcatdad/menubar-kit/blob/ec879dcd4c33638c90f5f5be0a8cd21c5eb75665/README.md",
+        "evidence": [
+          "https://github.com/alexcatdad/menubar-kit/blob/2b90348526d091340aa49b15f43e0ad91561f8c3/Sources/MenubarKit/TrayIconComposer.swift#L5-L29"
+        ]
+      }
+    },
+    {
+      "name": "Browser OCR",
+      "description": "I wanted to photograph a document and extract its text on phones without built-in OCR, including restricted devices. I built a TypeScript experiment that processes images and PDFs in the browser.",
+      "keywords": [
+        "TypeScript",
+        "OCR",
+        "On-device processing"
+      ],
+      "url": "https://github.com/alexcatdad/browser-ocr",
+      "highlights": [
+        "The library prepares local assets before the user selects the document. The document stays in the browser during recognition. The host app controls how it handles the result.",
+        "The documented target includes Safari on iOS 18 and later. Physical-device and real-photo testing remained open in the cited version."
+      ],
+      "custom": {
+        "evidence": [
+          "https://github.com/alexcatdad/browser-ocr/blob/1013fe129a4b04d7bfa087abde96ff8660cdd1c7/README.md#L28-L34",
+          "https://github.com/alexcatdad/browser-ocr/blob/1013fe129a4b04d7bfa087abde96ff8660cdd1c7/src/ocr-lifecycle.test.ts#L31-L56"
+        ]
+      }
+    },
+    {
+      "name": "EU E-Invoice Canonical",
+      "description": "I kept having to look up invoice standards for accounting and contract work. I built a TypeScript library that maps different XML schemas, including Svefaktura, to one structure for validation and LLM analysis.",
+      "highlights": [
+        "The linked registry has 46 detection entries, including six legacy entries and two unverified fallbacks. Coverage varies by format. The parser can distinguish values present in the invoice from values it derives.",
+        "Round-trip tests write sample invoices as UBL and CII and parse them again. For national formats I check that core fields such as parties, line IDs, net amounts, tax and totals survive conversion.",
+        "A separate browser evaluation compares rules alone with rules plus model labels on hand-labelled examples. It tracks line-role accuracy, relation precision and recall, runtime and download size. The main converter keeps imported annotations separate and marks them unreviewed."
+      ],
+      "keywords": [
+        "TypeScript",
+        "E-invoicing",
+        "UBL",
+        "CII",
+        "Svefaktura"
+      ],
+      "url": "https://github.com/alexcatdad/eu-einvoice-canonical",
+      "custom": {
+        "evidence": [
+          "https://github.com/alexcatdad/eu-einvoice-canonical/blob/26914d4bf70e39d01a82f839641532443f7cb9c2/src/formats.ts#L156-L725",
+          "https://github.com/alexcatdad/eu-einvoice-canonical/blob/26914d4bf70e39d01a82f839641532443f7cb9c2/test/writers.test.ts#L401-L416",
+          "https://github.com/alexcatdad/eu-einvoice-canonical/blob/26914d4bf70e39d01a82f839641532443f7cb9c2/src/relations/eval.ts#L47-L81",
+          "https://github.com/alexcatdad/eu-einvoice-canonical/blob/26914d4bf70e39d01a82f839641532443f7cb9c2/README.md#L377-L381",
+          "https://github.com/alexcatdad/eu-einvoice-canonical/blob/26914d4bf70e39d01a82f839641532443f7cb9c2/test/writers.test.ts#L309-L332"
+        ]
+      }
+    },
+    {
+      "name": "Purrlucent",
+      "description": "Two commercial dashboard projects and my own tools kept bringing up the same need. I wanted lightweight components, control over accessibility and no requirement to adopt Tailwind.",
+      "highlights": [
+        "Built with Lit and CSS custom properties, with per-component imports, native form integration, keyboard support and forced colors.",
+        "A color token alone can’t predict contrast on gradients or translucent surfaces. The Playwright check temporarily hides the text to sample the background under it. CI checks Storybook examples in both light and dark themes before merge.",
+        "I published Purrlucent as an open-source component library. npm recorded 3,007 package downloads from 1 November through 15 December 2026."
+      ],
+      "keywords": [
+        "Web components",
+        "Accessibility",
+        "Dashboards",
+        "CI"
+      ],
+      "url": "https://github.com/alexcatdad/purrlucent",
+      "custom": {
+        "evidence": [
+          "https://github.com/alexcatdad/purrlucent/blob/5c82d29c96fe09bd62a8213286155f0fc3a043bb/src/quality.e2e.ts#L54-L75",
+          "https://github.com/alexcatdad/purrlucent/blob/5c82d29c96fe09bd62a8213286155f0fc3a043bb/e2e/helpers/rendered.ts#L3-L11",
+          "https://github.com/alexcatdad/purrlucent/blob/5c82d29c96fe09bd62a8213286155f0fc3a043bb/.github/workflows/ci.yml#L157-L189"
+        ],
+        "distribution": {
+          "downloads": 3007,
+          "start": "2026-11-01",
+          "end": "2026-12-15",
+          "package": "purrlucent",
+          "registry": "npm",
+          "source": "https://api.npmjs.org/downloads/point/2026-11-01:2026-12-15/purrlucent",
+          "scope": "This is a package download count. Repeat downloads and automation can contribute. Counts of unique users, installs and active teams are unknown."
+        }
+      }
+    },
+    {
+      "name": "Cat Tower",
+      "description": "A tower-defense game in Godot. Seeded random streams make simulation runs reproducible.",
+      "highlights": [
+        "I replay seeded simulations tick by tick to check fast-forward behavior and fuzz damaged saves to catch crashes and hangs."
+      ],
+      "url": "https://github.com/alexcatdad/cat-tower-game",
+      "keywords": [
+        "Godot",
+        "GDScript",
+        "Simulation",
+        "Testing"
+      ],
+      "custom": {
+        "evidence": [
+          "https://github.com/alexcatdad/cat-tower-game/blob/5ef658231a83c5aa0de1577c781888849605bcf8/sim/random.gd#L4-L17",
+          "https://github.com/alexcatdad/cat-tower-game/blob/5ef658231a83c5aa0de1577c781888849605bcf8/tools/sweep_runner.gd#L86-L134",
+          "https://github.com/alexcatdad/cat-tower-game/blob/5ef658231a83c5aa0de1577c781888849605bcf8/tests/fuzz_saves.gd#L1-L9"
+        ]
+      }
+    },
+    {
+      "name": "Bored",
+      "description": "A browser roguelite built into my portfolio site. The TypeScript game engine has Playwright coverage for time and persistent progress.",
+      "url": "https://github.com/alexcatdad/alexcatdad.github.io",
+      "keywords": [
+        "TypeScript",
+        "Playwright",
+        "Game development"
+      ],
+      "custom": {
+        "evidence": [
+          "https://github.com/alexcatdad/alexcatdad.github.io/blob/de56e531b84f60b3eed7d84eabcd45a42b9f6966/src/lib/bored-dungeon/engine.ts#L139-L183",
+          "https://github.com/alexcatdad/alexcatdad.github.io/blob/de56e531b84f60b3eed7d84eabcd45a42b9f6966/e2e/bored.spec.ts#L54-L135"
+        ]
+      }
+    }
+  ],
+  "skills": [
+    {
+      "name": "Agentic Engineering",
+      "keywords": [
+        "Claude Code",
+        "Codex",
+        "MCP (Model Context Protocol)",
+        "LLM Evaluation",
+        "AI Code Review",
+        "Workflow Auditing",
+        "Agent Orchestration",
+        "Tool-Use Design",
+        "Human-in-the-Loop Patterns",
+        "Structured Reports"
+      ]
+    },
+    {
+      "name": "Languages & Frameworks",
+      "keywords": [
+        "TypeScript",
+        "JavaScript",
+        "React",
+        "Astro",
+        "SvelteKit",
+        "Node.js",
+        "Bun",
+        "Go",
+        "SwiftUI",
+        "Python",
+        "Shell",
+        "Tailwind CSS",
+        "Swift"
+      ],
+      "custom": {
+        "experience": [
+          {
+            "language": "Go",
+            "context": "Paid work includes independent consulting on Go APIs in 2024–2025 and internal CI tools at Conversy (exact dates unknown). I also use Go in personal projects."
+          },
+          {
+            "language": "Swift",
+            "context": "Personal macOS projects include My Mac CI, USB Boop, PR Nanny and MenuBarKit. Paid Swift tenure is undocumented."
+          }
+        ]
+      }
+    },
+    {
+      "name": "Backend & APIs",
+      "keywords": [
+        "REST API Design",
+        "Database Schema Design",
+        "API Contracts",
+        "PostgreSQL",
+        "Convex",
+        "Elysia",
+        "Temporal Workflows",
+        "CLI Tools",
+        "Document Processing"
+      ]
+    },
+    {
+      "name": "Architecture & Infrastructure",
+      "keywords": [
+        "Docker",
+        "Turborepo",
+        "Playwright",
+        "GitHub Actions",
+        "Woodpecker CI",
+        "Homebrew Distribution",
+        "macOS Developer Tools",
+        "Local HTTPS/Proxying",
+        "Cloudflare Tunnels",
+        "NixOS",
+        "Kubernetes",
+        "GitOps",
+        "Redis"
+      ]
+    },
+    {
+      "name": "Leadership & Process",
+      "keywords": [
+        "Engineering Management",
+        "Team Building",
+        "Remote Team Management",
+        "Agent Workflow Design",
+        "Client Consulting"
       ]
     }
   ],
@@ -328,166 +942,7 @@
   "certificates": [
     {
       "name": "Oracle Academy Database Design and Programming With SQL",
-      "issuer": "Ministry of Education and Scientific Research (Romania)",
-      "date": ""
-    }
-  ],
-  "publications": [
-    {
-      "name": "10 Years of Remote Work",
-      "publisher": "Self-published (planned)",
-      "releaseDate": "2026-06",
-      "url": "",
-      "summary": "Book documenting a decade of remote work experience, contextualized against industry adoption patterns. Currently in writing phase with target release Q2 2026.",
-      "status": "writing",
-      "workingTitle": true
-    }
-  ],
-  "skills": [
-    {
-      "name": "Agentic Engineering",
-      "level": "Expert",
-      "keywords": [
-        "Claude Code",
-        "Codex",
-        "MCP (Model Context Protocol)",
-        "LLM Evaluation",
-        "AI Code Review",
-        "Workflow Auditing",
-        "Agent Orchestration",
-        "Tool-Use Design",
-        "Human-in-the-Loop Patterns",
-        "Structured Reports"
-      ]
-    },
-    {
-      "name": "Languages & Frameworks",
-      "level": "Expert",
-      "keywords": [
-        "TypeScript",
-        "JavaScript",
-        "React",
-        "Astro",
-        "SvelteKit",
-        "Node.js",
-        "Bun",
-        "Go",
-        "SwiftUI",
-        "Python",
-        "Shell",
-        "Tailwind CSS"
-      ]
-    },
-    {
-      "name": "Backend & APIs",
-      "level": "Advanced",
-      "keywords": [
-        "REST API Design",
-        "Database Schema Design",
-        "API Contracts",
-        "PostgreSQL",
-        "Convex",
-        "Elysia",
-        "Temporal Workflows",
-        "CLI Tools",
-        "Document Processing"
-      ]
-    },
-    {
-      "name": "Architecture & Infrastructure",
-      "level": "Advanced",
-      "keywords": [
-        "Docker",
-        "Turborepo",
-        "Playwright",
-        "GitHub Actions",
-        "Woodpecker CI",
-        "Homebrew Distribution",
-        "macOS Developer Tools",
-        "Local HTTPS/Proxying",
-        "Cloudflare Tunnels"
-      ]
-    },
-    {
-      "name": "Leadership & Process",
-      "level": "Expert",
-      "keywords": [
-        "Engineering Management",
-        "Team Building",
-        "Remote Team Management",
-        "Agent Workflow Design",
-        "Client Consulting"
-      ]
-    }
-  ],
-  "projects": [
-    {
-      "name": "catnap",
-      "description": "Native macOS menubar dashboard for local git repositories. Watches repos in real time, shows branch status and uncommitted changes, enriches data from GitHub — zero config required.",
-      "highlights": [
-        "Built with SwiftUI for lightweight, native macOS experience",
-        "Real-time git status monitoring across all local repositories",
-        "GitHub API integration for enriched repo metadata"
-      ],
-      "keywords": ["Swift", "SwiftUI", "macOS", "Git", "Developer Tools"],
-      "url": "https://github.com/alexcatdad/catnap",
-      "roles": ["Creator", "Maintainer", "ai-engineer"]
-    },
-    {
-      "name": "paw",
-      "description": "Personal dotfiles manager CLI. Symlink-based profiles, package declarations, sync, audit, and scaffold — all from a single binary. Available via Homebrew.",
-      "highlights": [
-        "Opinionated dotfiles management replacing stow/chezmoi complexity",
-        "Profile-based configuration with symlink automation",
-        "Homebrew tap for easy installation and updates"
-      ],
-      "keywords": ["Go", "CLI", "Dotfiles", "Homebrew", "Developer Tools"],
-      "url": "https://github.com/alexcatdad/paw",
-      "roles": ["Creator", "Maintainer", "ai-engineer"]
-    },
-    {
-      "name": "paw-proxy",
-      "description": "Zero-config HTTPS reverse proxy for local macOS development. Point it at any local port and get a .localhost domain with valid HTTPS — no mkcert, no Nginx config.",
-      "highlights": [
-        "Automatic certificate generation and trust chain management",
-        "Single-command setup eliminating local HTTPS ceremony",
-        "Homebrew tap distribution for seamless installation"
-      ],
-      "keywords": ["Go", "HTTPS", "Proxy", "SSL", "Local Dev", "macOS"],
-      "url": "https://github.com/alexcatdad/paw-proxy",
-      "roles": ["Creator", "Maintainer", "ai-engineer"]
-    }
-  ],
-  "interests": [
-    {
-      "name": "Photography",
-      "keywords": [
-        "Boudoir & Glamour specialist",
-        "Published in print magazines (multiple countries)",
-        "Exhibited in 2 physical exhibitions",
-        "Operated studios in Bucharest and Berlin"
-      ]
-    },
-    {
-      "name": "Vintage Car Mechanics",
-      "keywords": [
-        "BMW E46 Individual Edition (2003) restoration",
-        "Mitsubishi Lancer Ralliart resurrection",
-        "Hands-on mechanical learning",
-        "Documentation and shadowing"
-      ]
-    },
-    {
-      "name": "Homelabbing",
-      "keywords": [
-        "Ubuntu Server + Docker stack",
-        "Dev databases (PostgreSQL, MariaDB, Milvus, Neo4j, Redis cluster)",
-        "Internal DNS with Let's Encrypt SSL",
-        "Cloudflare Tunnels (no open ports)",
-        "Ollama for local LLM embeddings and automation",
-        "TrueNAS Scale",
-        "Media server management"
-      ]
+      "issuer": "Ministry of Education and Scientific Research (Romania)"
     }
   ],
   "languages": [
@@ -497,63 +952,122 @@
     },
     {
       "language": "English",
-      "fluency": "Fluent"
+      "fluency": "Professional working proficiency"
     }
   ],
-  "_custom": {
-    "tagline": "Agentic engineer designing human-in-the-loop AI systems, with a bias toward shipping daily and open-sourcing reusable tools.",
-    "targetRoles": {
-      "architect": {
-        "label": "Software Architect / Staff Engineer",
-        "summaryFocus": "Full-stack system design, from database to API to UI, with daily shipping culture",
-        "prioritySections": ["skills", "work", "projects"],
-        "yearsToInclude": 10
-      },
-      "manager": {
-        "label": "Engineering Manager",
-        "summaryFocus": "Building and leading teams that ship — hands-on leader who still writes code",
-        "prioritySections": ["work", "skills"],
-        "yearsToInclude": 8
-      },
-      "founder": {
-        "label": "Technical Co-Founder / CTO",
-        "summaryFocus": "Zero-to-one product development, agency experience, startup scaling",
-        "prioritySections": ["work", "projects", "skills"],
-        "yearsToInclude": 15
-      },
-      "ai-engineer": {
-        "label": "Agentic Engineer",
-        "summaryFocus": "Agent orchestration, tool-use design, MCP-native development, OSS-first approach",
-        "prioritySections": ["projects", "skills", "work"],
-        "yearsToInclude": 6
+  "volunteer": [
+    {
+      "organization": "Independent cat rescue network",
+      "position": "Cat rescue and veterinary clinic volunteer",
+      "summary": "I started when a friend asked for help with a sick cat found in a parking lot. She stayed with me. Over the years I’ve helped rescue roughly 100 cats with the network.",
+      "highlights": [
+        "I help arrange adoptions and socialize street cats so they can live with people and other animals.",
+        "I volunteer at a veterinary clinic as needed. I help with cleaning and routine grooming so the clinical staff have more time for serious cases.",
+        "I also foster cats and help with transport between foster homes, clinics and adoption events."
+      ],
+      "custom": {
+        "role": "Non-clinical volunteer. I help with adoption, socialization and everyday care."
+      }
+    }
+  ],
+  "interests": [
+    {
+      "name": "Cats",
+      "keywords": [
+        "Cat rescue",
+        "Adoption"
+      ],
+      "custom": {
+        "catsAtHome": 4,
+        "description": "I live with four cats, including the cat who got me involved in rescue."
       }
     },
-    "companyPreferences": {
-      "primary": "AI-native companies",
-      "secondary": "Traditional companies adopting AI"
+    {
+      "name": "Car restoration and automotive electronics",
+      "keywords": [
+        "BMW",
+        "Automotive electrical work",
+        "Microcontrollers"
+      ],
+      "custom": {
+        "background": "My projects include restoring a BMW E46 Individual Edition and working on a Mitsubishi Lancer Ralliart. I’ve moved further into electrical work and microcontroller design.",
+        "current": "I’m capturing signals on a 1994 BMW E30. This is the hardest part of the project so far.",
+        "planned": "Replace the dashboard and add a body control module (BCM) for door locks and dome lights, with a trip information display later."
+      }
     },
-    "coverLetterHooks": {
-      "remoteExpert": "Spent the last decade working remotely across time zones, currently documenting that experience in a book releasing Q2 2026.",
-      "agencyToProduct": "Built and operated a development agency before returning to product work — I understand both sides of the client relationship.",
-      "opensourcePhilosophy": "I extract and open-source every reusable solution that isn't client IP.",
-      "handsonLeader": "I still write code daily, even in leadership roles.",
-      "agenticEngineer": "Designing human-in-the-loop AI systems with Claude Code and MCP — every tool I ship is built with agents in the workflow.",
-      "fullVertical": "I own the full stack: database schema, API contracts, authentication, rate limiting, and polished UI."
-    },
-    "keyAchievements": [
-      "Designed and shipped LangGraph agent pipeline with human-in-the-loop review for ML platform",
-      "100% vibe-coded portfolio site with Claude Code and MCP tooling",
-      "Founded and operated software development agency orchestrating team of 24",
-      "Full vertical ownership at Conversy: database schema to agent-facing API to production UI",
-      "15+ years shipping production web applications across startups, agencies, and enterprise",
-      "Open-source tool maintainer: catnap, paw, paw-proxy"
-    ],
-    "quantifiableMetrics": {
-      "yearsExperience": 15,
-      "teamsLed": 6,
-      "companyTypes": ["startup", "scale-up", "enterprise", "agency"],
-      "remoteYears": 10
+    {
+      "name": "Home lab",
+      "keywords": [
+        "Self-hosting",
+        "GitOps",
+        "NixOS",
+        "Flakes",
+        "Talos",
+        "Kubernetes",
+        "Docker",
+        "DNS",
+        "S3-compatible storage",
+        "Redis"
+      ],
+      "custom": {
+        "motivation": "I wanted local backups during cloud outages, lower storage costs and a way to move large photo and video archives without tying up the household internet connection.",
+        "history": "I started with Docker on a NAS. A spare laptop ran out of capacity. I moved to a used HP desktop running Ubuntu, then added two second-hand machines for a three-node Talos Kubernetes cluster. I consolidated the cluster because of the noise and power consumption.",
+        "current": "My two-node lab includes a custom 24-core server with a dedicated GPU, scratch disk and battery backup. I use NixOS with flakes for the current setup. It supports DNS, routing, logging, media, databases, Redis, S3-compatible storage and private tools including Scratchpad.",
+        "delivery": "GitHub Actions runs checks first. A local pipeline deploys validated private releases from the main branch to containers or NixOS slots. My setup rolls back failed deployments automatically.",
+        "philosophy": "Less is more. In a separate experiment with Proxmox I saw VMs hold on to RAM after demand fell. Moving away from it made sense for my workload. I also kept Docker after trying Podman and chose GitHub Actions runner scale sets over Actions Runner Controller."
+      }
     }
+  ],
+  "custom": {
+    "workPreferences": {
+      "availableForWork": true,
+      "asOf": "2026-12-17",
+      "engagements": [
+        "Permanent employment",
+        "Contract",
+        "Consulting"
+      ],
+      "roles": [
+        "Senior full-stack engineering",
+        "CI setup and optimization",
+        "Agentic engineering implementation, maintenance and leadership",
+        "Engineering management",
+        "Building teams"
+      ],
+      "location": "Remote is my preference. I consider hybrid offers case by case. I’m flexible about team time zones.",
+      "programmingLanguages": "I’m open to learning any programming language with the help of a coding agent.",
+      "agents": "I build AI features for customers and help teams adopt coding agents. Company-approved agents are fine. A blanket ban on coding agents rules out a role for me, even if the location works.",
+      "rates": "I discuss rates privately. They depend on availability, working hours and engagement length.",
+      "availabilityNote": "Available for discussions at the date shown. Start dates and hours are negotiated per engagement."
+    },
+    "communication": {
+      "tone": "English is my second language and I use it professionally. I’m direct. When I’m frustrated I can sound more certain than I feel. If I say something looks wrong, I’m inviting us to check it together.",
+      "feedback": "When someone challenges a decision, I want to understand the guideline or trade-off I missed. I’ll explain my reasoning and change my mind when the evidence warrants it. If I still see a risk, I want my objection on record and I respect the decision owner’s call.",
+      "leadership": "I like to work through a concrete example, separate what we know from what we still need to check, and take responsibility for the next step. When a process gets in the way, I look for a simpler approach.",
+      "disagreement": "If a reviewer questions a variable name, I ask where the convention is documented. I may suggest an alternative standard and explain why it applies. Once the team decides, I move on.",
+      "audience": "I switch between Romanian and English depending on the reader. With engineers I use concrete examples and trade-offs. With clients I explain the impact and the decision they need to make."
+    },
+    "engineeringPractice": "I set up strict CI gates before I write application code. With agent-written changes, my first question is often how much code we can remove. I look for overengineering and tests that establish why we need the extra complexity.",
+    "projectContext": "The projects section describes personal projects. Their order doesn’t indicate when I built them. The linked code and tests show how the public projects work. Personal describes the origin of a project. It says nothing about compensation. Some commercial engagements overlapped, including RCKT through Technically Correct.",
+    "managementScope": "At MVP Factory up to seven people reported directly to me on a project. At Technically Correct I had five direct reports within a wider team of 24. Other team sizes describe project leadership or hiring. Direct-report counts for those roles are unconfirmed.",
+    "careerScope": "My career spans software development since 2010. The dates of individual roles and projects describe my work in each specialty. My early work was in Flash and web development.",
+    "agentPractice": {
+      "tools": [
+        "Claude Code",
+        "Codex"
+      ],
+      "frequency": "I used both regularly throughout the six months leading up to 17 December 2026.",
+      "codeReview": "I turn recurring feedback on my pull requests into a local agent skill. In a team code review I explained how I use that skill on the next change. I also showed how task-specific guidance can help an agent update a component story using the project’s conventions.",
+      "trust": "Before using third-party Storybook guidance, I checked what the vendor supplied and whether it could send data outside the project. I explained which material came from the vendor and which guidance I maintained myself.",
+      "team": "When two readings of a ticket would produce different behavior, I give the product team an example where the answers differ. I use their answer as the acceptance criterion. Before handing over to QA, I explain what I checked, on which build, and what still needs verification.",
+      "reviewPractice": "I built a review workflow for my work across several repositories. I record which review feedback applies where and link it to the decision behind it. My review skill brings the relevant lessons back for the next change. I check the final diff and distinguish a problem caught before push from one that reached review again.",
+      "workflow": "I keep shared rules short. I put project conventions in the repository, repeatable procedures in skills, and mechanical checks in hooks or CI. When a reviewer raises an issue, I want to know whether a test can catch it next time."
+    },
+    "openSource": "When I build a tool for my own work, I like to open source it so other engineers can use it too. I know other people use Scratchpad and PR Nanny. I don’t have a count of individual users or evidence of a company-wide rollout."
   },
-  "id": "alex"
+  "meta": {
+    "version": "1.11.0",
+    "lastModified": "2026-12-17",
+    "language": "en"
+  }
 }

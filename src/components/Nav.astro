@@ -1,4 +1,5 @@
 ---
+import { getEntry } from 'astro:content';
 import ThemeToggle from '@/components/ThemeToggle.astro';
 
 const pathname = Astro.url.pathname;
@@ -11,10 +12,12 @@ const navLinks = [
   { href: '/bored', label: "I'm bored" },
 ];
 
+const entry = await getEntry('resume', 'alex');
+const basics = entry?.data.basics;
+const github = basics?.profiles?.find(profile => profile.network === 'GitHub');
 const socialLinks = [
-  { href: 'mailto:alex@escu.dev', label: 'Email', favicon: '' },
-  { href: 'https://github.com/alexcatdad', label: 'GitHub', favicon: '/images/social/github.svg' },
-  { href: 'https://linkedin.com/in/alexalexandrescu', label: 'LinkedIn', favicon: '/images/social/linkedin.svg' },
+  ...(basics?.email ? [{ href: `mailto:${basics.email}`, label: 'Email', favicon: '' }] : []),
+  ...(github ? [{ href: github.url, label: 'GitHub', favicon: '/images/social/github.svg' }] : []),
   { href: 'https://tokscale.ai/u/alexcatdad', label: 'TokScale', favicon: '/images/social/tokscale.png' },
 ];
 

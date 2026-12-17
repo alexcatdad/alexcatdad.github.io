@@ -17,7 +17,8 @@
       "!**/playwright-report",
       "!**/test-results",
       "!**/*.css",
-      "!**/*.astro"
+      "!**/*.astro",
+      "!src/content/resume/alex.json"
     ]
   },
   "formatter": {

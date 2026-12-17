@@ -1,9 +1,10 @@
 import type { ReactNode } from 'react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useResumeHighlight } from '@/hooks/useResumeHighlight';
+import { filterResumeByRole, getRoleFromSearchParams, type RoleType } from '@/lib/role-filter';
 import { cn } from '@/lib/utils';
 import type { JSONResume } from '@/types/json-resume';
-import { Header } from './Header';
+import { DownloadButtons } from './DownloadButtons';
 import { ExperienceSection } from './sections/ExperienceSection';
 import { PersonalSection } from './sections/PersonalSection';
 import { ProjectsSection } from './sections/ProjectsSection';
@@ -11,28 +12,19 @@ import { SkillsSection } from './sections/SkillsSection';
 import { TabNavigation } from './TabNavigation';
 
 type TabType = 'full' | 'experience' | 'skills' | 'projects' | 'personal';
-type FullSectionId =
-  | 'summary'
-  | 'metrics'
-  | 'skills'
-  | 'experience'
-  | 'projects'
-  | 'publications'
-  | 'personal';
+type FullSectionId = 'summary' | 'skills' | 'experience' | 'projects' | 'publications' | 'personal';
 
 const fullSectionOrder: FullSectionId[] = [
   'summary',
-  'metrics',
+  'experience',
   'skills',
   'projects',
-  'experience',
   'publications',
   'personal',
 ];
 
 const sectionLabels: Record<FullSectionId, string> = {
   summary: 'Snapshot',
-  metrics: 'Metrics',
   skills: 'Skills',
   experience: 'Experience',
   projects: 'Projects',
@@ -44,13 +36,17 @@ interface ResumeLayoutProps {
   resume: JSONResume;
 }
 
-export function ResumeLayout({ resume }: ResumeLayoutProps) {
+export function ResumeLayout({ resume: profile }: ResumeLayoutProps) {
+  const [role, setRole] = useState<RoleType>('all');
+  useEffect(() => {
+    setRole(getRoleFromSearchParams(new URLSearchParams(window.location.search)));
+  }, []);
+  const resume = useMemo(() => filterResumeByRole(profile, role), [profile, role]);
   const [activeTab, setActiveTab] = useState<TabType>('full');
   const [activeSection, setActiveSection] = useState<FullSectionId>('summary');
   const [fullViewProgress, setFullViewProgress] = useState(0);
   const sectionRefs = useRef<Record<FullSectionId, HTMLElement | null>>({
     summary: null,
-    metrics: null,
     skills: null,
     experience: null,
     projects: null,
@@ -69,15 +65,6 @@ export function ResumeLayout({ resume }: ResumeLayoutProps) {
     return parsedDate.toLocaleString('en', { month: month ? 'short' : undefined, year: 'numeric' });
   };
 
-  const quantifiable = resume._custom?.quantifiableMetrics;
-  const companyPreferences = resume._custom?.companyPreferences;
-  const targetRoles = resume._custom?.targetRoles ? Object.entries(resume._custom.targetRoles) : [];
-  const keyAchievements = resume._custom?.keyAchievements ?? [];
-  const _basicsLocation = resume.basics?.location
-    ? `${resume.basics.location.city || ''}${
-        resume.basics.location.city && resume.basics.location.countryCode ? ', ' : ''
-      }${resume.basics.location.countryCode || ''}`
-    : '';
   const showSummary = Boolean(
     resume.basics?.summary && (activeTab === 'full' || activeTab === 'experience')
   );
@@ -92,63 +79,12 @@ export function ResumeLayout({ resume }: ResumeLayoutProps) {
     Boolean(resume.languages?.length) ||
     Boolean(resume.certificates?.length);
 
-  const metricCards = useMemo(() => {
-    const metrics: (
-      | { label: string; value: string; caption?: string }
-      | undefined
-      | false
-      | 0
-      | null
-    )[] = [
-      quantifiable?.yearsExperience
-        ? {
-            label: 'Years shipping',
-            value: `${quantifiable.yearsExperience}+`,
-            caption: 'Production web applications',
-          }
-        : undefined,
-      quantifiable?.teamsLed
-        ? {
-            label: 'Teams led',
-            value: `${quantifiable.teamsLed}`,
-            caption: 'Across startups, agencies, enterprise',
-          }
-        : undefined,
-      quantifiable?.remoteYears
-        ? {
-            label: 'Remote-first',
-            value: `${quantifiable.remoteYears}+ yrs`,
-            caption: 'Async collaboration across time zones',
-          }
-        : undefined,
-      resume.work?.[0]?.position
-        ? {
-            label: 'Latest role',
-            value: resume.work[0].position,
-            caption: resume.work[0].name ?? '',
-          }
-        : undefined,
-    ];
-
-    return metrics.filter((metric): metric is { label: string; value: string; caption?: string } =>
-      Boolean(metric)
-    );
-  }, [
-    quantifiable?.remoteYears,
-    quantifiable?.teamsLed,
-    quantifiable?.yearsExperience,
-    resume.work,
-  ]);
-  const hasMetrics = metricCards.length > 0;
-
   const availableSections = useMemo(
     () =>
       fullSectionOrder.filter((id) => {
         switch (id) {
           case 'summary':
             return showSummary;
-          case 'metrics':
-            return hasMetrics;
           case 'skills':
             return hasSkills;
           case 'experience':
@@ -163,7 +99,7 @@ export function ResumeLayout({ resume }: ResumeLayoutProps) {
             return false;
         }
       }),
-    [showSummary, hasMetrics, hasSkills, hasExperience, hasProjects, hasPublications, hasPersonal]
+    [showSummary, hasSkills, hasExperience, hasProjects, hasPublications, hasPersonal]
   );
 
   const showStickyContext = activeTab === 'full' && availableSections.length > 0;
@@ -203,81 +139,9 @@ export function ResumeLayout({ resume }: ResumeLayoutProps) {
           <p className="text-xs font-semibold uppercase tracking-[0.4em] text-primary">Snapshot</p>
           <p className="mt-3 text-base text-muted-foreground">{resume.basics?.summary}</p>
         </div>
-        {companyPreferences?.primary && (
-          <div className="w-full rounded-2xl border border-border bg-secondary/40 px-4 py-3 text-sm text-muted-foreground shadow-apple md:w-auto dark:bg-secondary">
-            <p className="font-semibold text-foreground">Currently focused on</p>
-            <p className="text-primary">{companyPreferences.primary}</p>
-            {companyPreferences.secondary && (
-              <p className="text-xs text-muted-foreground/80">
-                Secondary: {companyPreferences.secondary}
-              </p>
-            )}
-          </div>
-        )}
       </div>
     </section>
   ) : null;
-
-  const metricsSection = hasMetrics ? (
-    <section className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-      {metricCards.map((metric) => (
-        <div
-          key={metric.label}
-          className="interactive-card rounded-3xl border border-border bg-card/50 p-5 shadow-apple dark:bg-secondary"
-        >
-          <p className="text-xs font-semibold uppercase tracking-[0.3em] text-primary">
-            {metric.label}
-          </p>
-          <p className="mt-2 text-3xl font-semibold text-foreground">{metric.value}</p>
-          {metric.caption && <p className="mt-1 text-sm text-muted-foreground">{metric.caption}</p>}
-        </div>
-      ))}
-    </section>
-  ) : null;
-
-  const insightsSection =
-    targetRoles.length > 0 ||
-    (quantifiable?.companyTypes && quantifiable.companyTypes.length > 0) ||
-    keyAchievements.length > 0 ? (
-      <section className="interactive-card rounded-3xl border border-border bg-card/50 p-6 shadow-apple dark:bg-secondary">
-        <div className="grid gap-4 lg:grid-cols-2">
-          {targetRoles.slice(0, 4).map(([roleKey, role]) => (
-            <div
-              key={roleKey}
-              className="hover-lift rounded-2xl border border-border bg-secondary/30 p-4 text-sm text-muted-foreground dark:bg-secondary"
-            >
-              <p className="font-semibold text-primary">{role.label}</p>
-              <p className="mt-1 text-xs text-muted-foreground/80">{role.summaryFocus}</p>
-            </div>
-          ))}
-
-          {quantifiable?.companyTypes && quantifiable.companyTypes.length > 0 && (
-            <div className="hover-lift rounded-2xl border border-border bg-secondary/30 p-4 text-sm text-muted-foreground dark:bg-secondary">
-              <p className="font-semibold text-primary">Company types</p>
-              <p className="mt-1 text-xs text-muted-foreground/80">
-                {quantifiable.companyTypes.join(' • ')}
-              </p>
-            </div>
-          )}
-
-          {keyAchievements.length > 0 && (
-            <div className="hover-lift rounded-2xl border border-border bg-secondary/30 p-4 lg:col-span-2 dark:bg-secondary">
-              <p className="text-sm font-semibold uppercase tracking-[0.3em] text-primary">
-                Highlights
-              </p>
-              <ul className="mt-3 space-y-1 text-sm text-muted-foreground">
-                {keyAchievements.slice(0, 3).map((achievement) => (
-                  <li key={achievement} className="flex items-start gap-2">
-                    <span className="text-accent">•</span>
-                    <span>{achievement}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
-        </div>
-      </section>
-    ) : null;
 
   const publicationsSection =
     (activeTab === 'full' || activeTab === 'projects') && hasPublications ? (
@@ -305,14 +169,6 @@ export function ResumeLayout({ resume }: ResumeLayoutProps) {
         </div>
       </section>
     ) : null;
-
-  const scrollToSection = useCallback((id: FullSectionId) => {
-    const target = sectionRefs.current[id];
-    if (!target) return;
-    const offset = 120;
-    const top = target.getBoundingClientRect().top + window.scrollY - offset;
-    window.scrollTo({ top, behavior: 'smooth' });
-  }, []);
 
   useEffect(() => {
     if (activeTab !== 'full' || typeof window === 'undefined') {
@@ -384,9 +240,9 @@ export function ResumeLayout({ resume }: ResumeLayoutProps) {
   }, [activeTab, activeSection, availableSections]);
 
   return (
-    <div className="relative min-h-screen pb-16 pt-6 text-foreground">
+    <div className="relative min-h-screen pb-16 text-foreground">
       <div className="mx-auto max-w-5xl px-6 lg:px-8">
-        <Header basics={resume.basics} />
+        <DownloadButtons resume={resume} role={role} />
 
         <div
           className={cn(
@@ -397,13 +253,13 @@ export function ResumeLayout({ resume }: ResumeLayoutProps) {
           <div
             className={cn(
               'mx-auto max-w-5xl rounded-3xl border border-border bg-card/90 px-4 shadow-apple backdrop-blur supports-[backdrop-filter]:bg-card/70 dark:bg-card/90 dark:supports-[backdrop-filter]:bg-card/70',
-              showStickyContext ? 'py-4' : 'pt-4 pb-0'
+              showStickyContext ? 'py-3' : 'py-2'
             )}
           >
             <TabNavigation activeTab={activeTab} onTabChange={setActiveTab} />
 
             {showStickyContext && (
-              <div className="mt-4 space-y-3">
+              <div className="mt-2 space-y-2">
                 <div className="flex items-center justify-between text-[0.65rem] uppercase tracking-[0.4em] text-primary">
                   <span>{sectionLabels[activeSection]}</span>
                   <span className="tracking-normal text-foreground">
@@ -416,23 +272,6 @@ export function ResumeLayout({ resume }: ResumeLayoutProps) {
                     style={{ width: `${fullViewProgress}%` }}
                   />
                 </div>
-                <div className="flex gap-2 overflow-x-auto pb-1">
-                  {availableSections.map((id) => (
-                    <button
-                      key={id}
-                      type="button"
-                      onClick={() => scrollToSection(id)}
-                      className={cn(
-                        'rounded-2xl px-3 py-1.5 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary',
-                        activeSection === id
-                          ? 'bg-gradient-to-r from-primary to-accent text-primary-foreground light:text-foreground shadow-apple dark:from-primary dark:to-accent'
-                          : 'text-muted-foreground hover:text-foreground'
-                      )}
-                    >
-                      {sectionLabels[id]}
-                    </button>
-                  ))}
-                </div>
               </div>
             )}
           </div>
@@ -440,9 +279,14 @@ export function ResumeLayout({ resume }: ResumeLayoutProps) {
 
         <div className="space-y-6 mb-6">
           {summarySection && wrapSection('summary', summarySection)}
-          {metricsSection && wrapSection('metrics', metricsSection)}
-          {insightsSection}
         </div>
+
+        {(activeTab === 'full' || activeTab === 'experience') &&
+          hasExperience &&
+          wrapSection(
+            'experience',
+            <ExperienceSection work={resume.work ?? []} highlighted={isHighlighted('experience')} />
+          )}
 
         {(activeTab === 'full' || activeTab === 'skills') &&
           hasSkills &&
@@ -458,17 +302,6 @@ export function ResumeLayout({ resume }: ResumeLayoutProps) {
             <ProjectsSection
               projects={resume.projects ?? []}
               highlighted={isHighlighted('projects')}
-            />
-          )}
-
-        {(activeTab === 'full' || activeTab === 'experience') &&
-          hasExperience &&
-          wrapSection(
-            'experience',
-            <ExperienceSection
-              work={resume.work ?? []}
-              formatDate={formatDate}
-              highlighted={isHighlighted('experience')}
             />
           )}
 

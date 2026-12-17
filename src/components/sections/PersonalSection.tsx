@@ -42,9 +42,11 @@ export function PersonalSection({
                     )}
                     {v.organization && <p className="text-sm text-accent">{v.organization}</p>}
                   </div>
-                  <span className="text-sm text-muted-foreground dark:text-muted-foreground">
-                    {formatDate(v.startDate)} – {formatDate(v.endDate)}
-                  </span>
+                  {v.startDate && (
+                    <span className="text-sm text-muted-foreground">
+                      {formatDate(v.startDate)} – {formatDate(v.endDate)}
+                    </span>
+                  )}
                 </div>
                 {v.summary && (
                   <p className="mt-2 text-sm text-muted-foreground dark:text-muted-foreground">

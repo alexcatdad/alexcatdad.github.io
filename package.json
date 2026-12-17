@@ -3,6 +3,7 @@
   "version": "0.2.0",
   "private": true,
   "scripts": {
+    "resume:sync": "bun scripts/sync-resume.ts",
     "dev": "astro dev",
     "build": "bun run generate:snapshots && astro build",
     "preview": "astro preview",

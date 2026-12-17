@@ -12,14 +12,14 @@ const lastName = basics?.name?.split(' ').slice(1).join(' ') ?? 'Alexandrescu';
 const sections = [
   {
     num: '01',
-    label: 'Commercial Work Experience',
-    desc: 'Experience, skills, and delivery highlights',
+    label: 'Résumé & experience',
+    desc: 'Explore my work, save a PDF or ask your AI assistant about me',
     href: '/work',
   },
   {
     num: '02',
     label: 'Open Source',
-    desc: 'Featured open-source tools I built and use daily',
+    desc: 'Projects, source code and the problems behind them',
     href: '/open-source',
   },
   {
@@ -37,7 +37,7 @@ const sections = [
 ];
 ---
 
-<Base title="Alex Alexandrescu — Agentic Engineer">
+<Base title={`${basics?.name} — ${basics?.label}`} description={basics?.summary}>
   {/* ─── KINETIC HERO ─── */}
   <section class="min-h-[75vh] flex flex-col justify-center max-w-5xl mx-auto px-6 lg:px-8 pt-16 pb-8">
     <h1 class="font-display leading-[0.88] tracking-[0.02em] text-foreground text-balance" transition:name="hero-name">
@@ -64,6 +64,10 @@ const sections = [
         {basics.summary}
       </p>
     )}
+    <div class="mt-7 flex flex-wrap items-center gap-x-6 gap-y-3 text-sm font-semibold">
+      <a href="/work" class="rounded-full bg-primary px-5 py-3 text-primary-foreground hover:opacity-90">View résumé →</a>
+      <a href="/work#ask" class="link-pulse text-primary">Ask your AI assistant about me</a>
+    </div>
   </section>
 
   {/* ─── EDITORIAL NAV ─── */}

@@ -1,242 +1,124 @@
-import { splitWorkByEra } from '@/lib/resume-utils';
+import { formatWorkDates, splitWorkByEra } from '@/lib/resume-utils';
 import type { JSONResume } from '@/types/json-resume';
 
 export function generateMarkdown(resume: JSONResume): string {
   const sections: string[] = [];
-  const basics = resume.basics || {};
+  const basics = resume.basics ?? {};
 
-  // Header
-  if (basics.name) {
-    sections.push(`# ${basics.name}`);
-  }
-  if (basics.label) {
-    sections.push(`## ${basics.label}`);
-  }
-  sections.push('');
+  if (basics.name) sections.push(`# ${basics.name}`, '');
+  if (basics.label) sections.push(`## ${basics.label}`, '');
 
-  // Contact info
-  const contactParts: string[] = [];
-  if (basics.email) contactParts.push(`📧 ${basics.email}`);
-  if (basics.location) {
-    const location = `${basics.location.city || ''}${basics.location.city && basics.location.countryCode ? ', ' : ''}${basics.location.countryCode || ''}`;
-    if (location) contactParts.push(`📍 ${location}`);
-  }
-  if (basics.phone) contactParts.push(`📱 ${basics.phone}`);
-  if (contactParts.length > 0) {
-    sections.push(contactParts.join(' | '));
-    sections.push('');
+  const location = [basics.location?.city, basics.location?.countryCode].filter(Boolean).join(', ');
+  const contactParts = [basics.email, location, basics.phone].filter(Boolean);
+  if (contactParts.length > 0) sections.push(contactParts.join(' | '), '');
+
+  const profiles = new Map((basics.profiles ?? []).map(({ network, url }) => [url, network]));
+  if (basics.url && !profiles.has(basics.url)) profiles.set(basics.url, 'Website');
+  if (profiles.size > 0) {
+    const links = Array.from(profiles, ([url, label]) => `[${label}](${url})`);
+    sections.push(links.join(' · '), '');
   }
 
-  // Profiles
-  if (basics.profiles && basics.profiles.length > 0) {
-    const links = basics.profiles.map((p) => `[${p.network}](${p.url})`);
-    sections.push(links.join(' • '));
-    sections.push('');
-  }
-
-  sections.push('---');
-  sections.push('');
-
-  // Summary
   if (basics.summary) {
-    sections.push('## Professional Summary');
-    sections.push('');
-    sections.push(basics.summary);
-    sections.push('');
+    sections.push('## Professional Summary', '', basics.summary, '');
   }
 
-  // Skills
-  if (resume.skills && resume.skills.length > 0) {
-    sections.push('## Technical Skills');
-    sections.push('');
+  if (resume.programmingLanguages) sections.push(resume.programmingLanguages, '');
 
-    resume.skills.forEach((skill) => {
-      if (skill.name) {
-        sections.push(`### ${skill.name}`);
-        if (skill.level) {
-          sections.push(`*${skill.level}*`);
+  const { agenticEra, foundation } = splitWorkByEra(resume.work ?? []);
+  if (agenticEra.length || foundation.length) {
+    sections.push('## Professional Experience', '');
+    for (const [label, jobs] of [
+      ['Agentic Era', agenticEra],
+      ['Foundation', foundation],
+    ] as const) {
+      if (!jobs.length) continue;
+      sections.push(`### ${label}`, '');
+
+      for (const job of jobs) {
+        const title = [job.position, job.name].filter(Boolean).join(' — ');
+        if (title) sections.push(`#### ${title}`, '');
+
+        const dates = formatWorkDates(job);
+        if (dates) sections.push(`*${dates}*`, '');
+        if (job.summary) sections.push(job.summary, '');
+        if (job.highlights?.length) {
+          sections.push(...job.highlights.map((highlight) => `- ${highlight}`), '');
         }
-        if (skill.keywords && skill.keywords.length > 0) {
-          sections.push(skill.keywords.join(' • '));
+        if (job.keywords?.length) {
+          sections.push(`**Technologies** · ${job.keywords.join(', ')}`, '');
         }
-        sections.push('');
       }
-    });
-  }
-
-  // Open Source Projects — ABOVE Experience
-  if (resume.projects && resume.projects.length > 0) {
-    sections.push('## Open Source');
-    sections.push('');
-
-    resume.projects.forEach((project) => {
-      if (project.name) {
-        sections.push(`### ${project.name}`);
-      }
-      sections.push('');
-
-      if (project.description) {
-        sections.push(project.description);
-        sections.push('');
-      }
-
-      if (project.highlights && project.highlights.length > 0) {
-        project.highlights.forEach((h) => {
-          sections.push(`- ${h}`);
-        });
-        sections.push('');
-      }
-
-      if (project.keywords && project.keywords.length > 0) {
-        sections.push(`**Technologies**: ${project.keywords.join(', ')}`);
-        sections.push('');
-      }
-
-      if (project.url) {
-        sections.push(`🔗 [View Project](${project.url})`);
-        sections.push('');
-      }
-    });
-  }
-
-  // Professional Experience — Two-era split
-  const work = resume.work ?? [];
-  if (work.length > 0) {
-    sections.push('## Professional Experience');
-    sections.push('');
-
-    const { agenticEra, foundation } = splitWorkByEra(work);
-
-    if (agenticEra.length > 0) {
-      sections.push('### Agentic Era');
-      sections.push('');
-
-      agenticEra.forEach((exp) => {
-        if (exp.position) {
-          sections.push(`#### ${exp.position}`);
-        }
-        if (exp.name) {
-          sections.push(`**${exp.name}**`);
-        }
-        if (exp.startDate || exp.endDate) {
-          const start = exp.startDate ? exp.startDate.split('-')[0] : '';
-          const end = exp.endDate ? exp.endDate.split('-')[0] : 'Present';
-          sections.push(`*${start} - ${end}*`);
-        }
-        sections.push('');
-
-        if (exp.summary) {
-          sections.push(exp.summary);
-          sections.push('');
-        }
-
-        if (exp.highlights && exp.highlights.length > 0) {
-          exp.highlights.forEach((h) => {
-            sections.push(`- ${h}`);
-          });
-          sections.push('');
-        }
-
-        if (exp.keywords && exp.keywords.length > 0) {
-          sections.push(`**Technologies**: ${exp.keywords.join(', ')}`);
-          sections.push('');
-        }
-      });
-    }
-
-    if (foundation.length > 0) {
-      sections.push('### Foundation');
-      sections.push('');
-
-      foundation.forEach((exp) => {
-        const start = exp.startDate ? exp.startDate.split('-')[0] : '';
-        const end = exp.endDate ? exp.endDate.split('-')[0] : 'Present';
-        const title = [exp.position, exp.name].filter(Boolean).join(' — ');
-        sections.push(`**${title}** (*${start} - ${end}*)`);
-
-        if (exp.highlights && exp.highlights.length > 0) {
-          sections.push(`- ${exp.highlights[0]}`);
-        }
-        sections.push('');
-      });
     }
   }
 
-  // Publications
-  if (resume.publications && resume.publications.length > 0) {
-    sections.push('## Publications');
-    sections.push('');
-
-    resume.publications.forEach((pub) => {
-      if (pub.name) {
-        sections.push(`### ${pub.name}`);
+  if (resume.projects?.length) {
+    sections.push('## Projects', '');
+    for (const project of resume.projects) {
+      const title = project.name ?? project.url;
+      if (title) {
+        sections.push(project.url ? `### [${title}](${project.url})` : `### ${title}`, '');
       }
-      if (pub.publisher) {
-        sections.push(`**${pub.publisher}**`);
+      if (project.description) sections.push(project.description, '');
+      if (project.highlights?.length) {
+        sections.push(...project.highlights.map((highlight) => `- ${highlight}`), '');
       }
-      if (pub.releaseDate) {
-        sections.push(`*${pub.releaseDate}*`);
+      if (project.keywords?.length) {
+        sections.push(`**Technologies** · ${project.keywords.join(', ')}`, '');
       }
-      sections.push('');
-
-      if (pub.summary) {
-        sections.push(pub.summary);
-        sections.push('');
-      }
-
-      if (pub.url) {
-        sections.push(`🔗 [Read Publication](${pub.url})`);
-        sections.push('');
-      }
-    });
+    }
   }
 
-  // Education
-  if (resume.education && resume.education.length > 0) {
-    sections.push('## Education');
-    sections.push('');
-
-    resume.education.forEach((edu) => {
-      if (edu.studyType && edu.area) {
-        sections.push(`### ${edu.studyType} - ${edu.area}`);
-      }
-      if (edu.institution) {
-        sections.push(`**${edu.institution}**`);
-      }
-      if (edu.startDate || edu.endDate) {
-        const start = edu.startDate ? edu.startDate.split('-')[0] : '';
-        const end = edu.endDate ? edu.endDate.split('-')[0] : 'Present';
-        sections.push(`*${start} - ${end}*`);
-      }
-      sections.push('');
-    });
+  if (resume.skills?.length) {
+    sections.push('## Technical Skills', '');
+    for (const skill of resume.skills) {
+      if (!skill.name) continue;
+      sections.push(`### ${skill.name}`, '');
+      if (skill.level) sections.push(`*${skill.level}*`, '');
+      if (skill.keywords?.length) sections.push(skill.keywords.join(' · '), '');
+    }
   }
 
-  // Certificates
-  if (resume.certificates && resume.certificates.length > 0) {
-    sections.push('## Certifications');
-    sections.push('');
+  if (resume.publications?.length) {
+    sections.push('## Publications', '');
+    for (const publication of resume.publications) {
+      if (publication.name) sections.push(`### ${publication.name}`, '');
+      if (publication.publisher) sections.push(`**${publication.publisher}**`, '');
+      if (publication.releaseDate) sections.push(`*${publication.releaseDate}*`, '');
+      if (publication.summary) sections.push(publication.summary, '');
+      if (publication.url) sections.push(`[Read Publication](${publication.url})`, '');
+    }
+  }
 
-    resume.certificates.forEach((cert) => {
-      if (cert.name && cert.issuer) {
-        sections.push(`- **${cert.name}** - ${cert.issuer}`);
-        if (cert.date) {
-          sections.push(`  - Date: ${cert.date}`);
-        }
-        if (cert.url) {
-          sections.push(`  - [Verify](${cert.url})`);
-        }
-      }
-    });
+  if (resume.languages?.length) {
+    sections.push('## Languages', '');
+    for (const { language, fluency } of resume.languages) {
+      sections.push(`- ${[language, fluency].filter(Boolean).join(' — ')}`);
+    }
     sections.push('');
   }
 
-  // Footer
-  sections.push('---');
-  sections.push('');
-  sections.push(
-    `*Generated on ${new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' })}*`
-  );
+  if (resume.education?.length) {
+    sections.push('## Education', '');
+    for (const education of resume.education) {
+      const degree = [education.studyType, education.area].filter(Boolean).join(' · ');
+      if (degree) sections.push(`### ${degree}`, '');
+      if (education.institution) sections.push(`**${education.institution}**`, '');
+      const dates = formatWorkDates(education);
+      if (dates) sections.push(`*${dates}*`, '');
+    }
+  }
+
+  if (resume.certificates?.length) {
+    sections.push('## Certifications', '');
+    for (const certificate of resume.certificates) {
+      if (!certificate.name || !certificate.issuer) continue;
+      sections.push(`- **${certificate.name}** · ${certificate.issuer}`);
+      if (certificate.date) sections.push(`  - ${certificate.date}`);
+      if (certificate.url) sections.push(`  - [Verify](${certificate.url})`);
+    }
+    sections.push('');
+  }
 
   return sections.join('\n');
 }

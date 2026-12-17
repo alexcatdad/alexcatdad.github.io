@@ -2,8 +2,9 @@
 import '@/styles/print.css';
 import PageMetadata from '@/components/PageMetadata.astro';
 import { getEntry } from 'astro:content';
-import { splitWorkByEra } from '@/lib/resume-utils';
-import { filterResumeByRole, getRoleFromSearchParams } from '@/lib/role-filter';
+import { filterResumeByRole, ROLE_TYPES, roleLabels } from '@/lib/role-filter';
+import { formatWorkDates, splitWorkByEra } from '@/lib/resume-utils';
+import type { Project, Skill, Work } from '@/types/json-resume';
 
 const entry = await getEntry('resume', 'alex');
 const resume = entry?.data;
@@ -12,40 +13,32 @@ if (!resume) {
   return Astro.redirect('/');
 }
 
-const role = getRoleFromSearchParams(Astro.url.searchParams);
-const filtered = filterResumeByRole(resume, role);
-const roleLabel =
-  role !== 'all'
-    ? (filtered._custom?.targetRoles?.[role]?.label ?? role.replace(/-/g, ' '))
-    : undefined;
+const basics = resume.basics ?? {};
+const programmingLanguages = resume.custom.workPreferences.programmingLanguages;
+const location = [basics.location?.city, basics.location?.countryCode].filter(Boolean).join(', ');
+const profileUrls = new Set((basics.profiles ?? []).map(({ url }) => url));
+if (basics.url) profileUrls.add(basics.url);
 
-const basics = filtered.basics || {};
-const location = basics.location
-  ? `${basics.location.city || ''}${basics.location.city && basics.location.countryCode ? ', ' : ''}${basics.location.countryCode || ''}`
-  : '';
-const linkedInProfile = basics.profiles?.find((p) => p.network === 'LinkedIn');
-const displayTitle = roleLabel || basics.label;
+const focusedResumes = ROLE_TYPES.map((role) => ({
+  role,
+  resume: filterResumeByRole(resume, role),
+}));
 
-const { agenticEra, foundation } = splitWorkByEra(filtered.work ?? []);
-const recentFoundation = foundation.filter((w) => {
-  const year = w.startDate ? parseInt(w.startDate.split('-')[0]) : 0;
-  return year >= 2017;
-});
-const earlierCareer = foundation.filter((w) => {
-  const year = w.startDate ? parseInt(w.startDate.split('-')[0]) : 0;
-  return year < 2017;
-});
+function rolesFor(section: 'work' | 'projects' | 'skills', item: Work | Project | Skill) {
+  return focusedResumes
+    .filter(({ resume }) => resume[section]?.some((entry) => entry === item))
+    .map(({ role }) => role)
+    .join(' ');
+}
 
-const formatDate = (date?: string) => {
-  if (!date) return 'Present';
-  const [year, month = '01'] = date.split('-');
-  const d = new Date(Number(year), Number(month) - 1 || 0);
-  return d.toLocaleString('en', { month: 'short', year: 'numeric' });
-};
-
-const skills = (filtered.skills ?? []).slice(0, 4);
-const projects = filtered.projects ?? [];
-const education = filtered.education ?? [];
+const { agenticEra, foundation } = splitWorkByEra(resume.work ?? []);
+const workGroups = [
+  { title: 'Agentic Era', jobs: agenticEra, detailed: true },
+  { title: 'Foundation', jobs: foundation, detailed: false },
+];
+const projects = resume.projects?.filter((project) => project.url) ?? [];
+const skills = resume.skills ?? [];
+const education = resume.education ?? [];
 ---
 
 <!doctype html>
@@ -56,213 +49,147 @@ const education = filtered.education ?? [];
     <meta name="robots" content="noindex, nofollow" />
     <PageMetadata
       canonicalPath="/work/"
-      title={`${basics.name} — ${displayTitle || 'Resume'}`}
+      title={`${basics.name} — ${basics.label || 'Résumé'}`}
       description="Commercial work experience and résumé."
     />
   </head>
   <body class="print-body">
-    <!-- Page 1: Two-column layout -->
-    <header style="margin-bottom: 16px; border-bottom: 1px solid #e5e7eb; padding-bottom: 8px;">
-      <h1 style="font-size: 26pt; font-weight: 700; letter-spacing: -0.5px; color: #000; margin: 0;">
-        {basics.name}
-      </h1>
-    </header>
+    <nav class="print-actions" aria-label="Résumé actions">
+      <a href="/work/">Back to work</a>
+      <button id="print-cv" type="button">Print or save as PDF</button>
+    </nav>
 
-    <div class="print-grid">
-      <!-- Left Main Column -->
-      <div>
-        <!-- Title -->
-        {displayTitle && (
-          <p style="font-size: 13pt; color: #2563eb; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; margin: 0 0 10px;">
-            {displayTitle}
-          </p>
-        )}
-
-        <!-- Profile -->
-        {basics.summary && (
-          <section style="margin-bottom: 14px;">
-            <h2 class="print-section-title">Profile</h2>
-            <p style="font-size: 9.5pt; color: #374151; text-align: justify; line-height: 1.4; margin: 0;">
-              {basics.summary}
-            </p>
-          </section>
-        )}
-
-        <!-- Open Source -->
-        {projects.length > 0 && (
-          <section style="margin-bottom: 14px;">
-            <h2 class="print-section-title">Open Source</h2>
-            {projects.map((project) => (
-              <div class="break-inside-avoid" style="margin-bottom: 10px;">
-                <p style="font-size: 10.5pt; font-weight: 700; color: #111827; margin: 0;">
-                  {project.name}
-                </p>
-                {project.description && (
-                  <p style="font-size: 9pt; color: #4b5563; margin: 2px 0 3px; line-height: 1.35;">
-                    {project.description}
-                  </p>
-                )}
-                {project.highlights && (
-                  <ul style="margin: 0; padding-left: 12px;">
-                    {project.highlights.slice(0, 2).map((h) => (
-                      <li style="font-size: 8.5pt; color: #4b5563; margin-bottom: 1px;">{h}</li>
-                    ))}
-                  </ul>
-                )}
-              </div>
-            ))}
-          </section>
-        )}
-
-        <!-- Agentic Era Experience -->
-        {agenticEra.length > 0 && (
-          <section style="margin-bottom: 14px;">
-            <h2 class="print-section-title">Experience</h2>
-            <p class="print-era-label">Agentic Era</p>
-            {agenticEra.map((work) => (
-              <div class="break-inside-avoid" style="margin-bottom: 10px;">
-                <div style="display: flex; justify-content: space-between; align-items: baseline;">
-                  <p style="font-size: 10.5pt; font-weight: 700; color: #111827; margin: 0;">
-                    {work.position}
-                  </p>
-                  <span style="font-size: 8.5pt; color: #6b7280; white-space: nowrap;">
-                    {formatDate(work.startDate)} – {formatDate(work.endDate)}
-                  </span>
-                </div>
-                <p style="font-size: 9.5pt; font-weight: 700; color: #374151; margin: 1px 0 2px;">
-                  {work.name}
-                </p>
-                {work.summary && (
-                  <p style="font-size: 9pt; color: #4b5563; margin: 0 0 3px; line-height: 1.35;">
-                    {work.summary}
-                  </p>
-                )}
-                {work.highlights && (
-                  <ul style="margin: 0; padding-left: 12px;">
-                    {work.highlights.slice(0, 3).map((h) => (
-                      <li style="font-size: 8.5pt; color: #4b5563; margin-bottom: 1px;">{h}</li>
-                    ))}
-                  </ul>
-                )}
-              </div>
-            ))}
-          </section>
-        )}
-      </div>
-
-      <!-- Right Sidebar -->
-      <div>
-        <!-- Contact -->
-        <section style="margin-bottom: 14px;">
-          <h2 class="print-section-title">Contact</h2>
-          {basics.email && <p style="font-size: 9pt; color: #4b5563; margin: 0 0 3px;">{basics.email}</p>}
-          {basics.phone && <p style="font-size: 9pt; color: #4b5563; margin: 0 0 3px;">{basics.phone}</p>}
-          {location && <p style="font-size: 9pt; color: #4b5563; margin: 0 0 3px;">{location}</p>}
-          {basics.url && (
-            <p style="margin: 0 0 3px;">
-              <a href={basics.url} style="font-size: 9pt; color: #2563eb; text-decoration: none;">GitHub</a>
-            </p>
-          )}
-          {linkedInProfile && (
-            <p style="margin: 0 0 3px;">
-              <a href={linkedInProfile.url} style="font-size: 9pt; color: #2563eb; text-decoration: none;">LinkedIn</a>
-            </p>
-          )}
-        </section>
-
-        <!-- Skills -->
-        {skills.length > 0 && (
-          <section style="margin-bottom: 14px;">
-            <h2 class="print-section-title">Skills</h2>
-            {skills.map((skill) => (
-              <div style="margin-bottom: 5px;">
-                <p style="font-size: 8pt; font-weight: 700; color: #374151; text-transform: uppercase; letter-spacing: 0.5px; margin: 0 0 2px;">
-                  {skill.name}
-                </p>
-                <div>
-                  {(skill.keywords || []).slice(0, 5).map((kw) => (
-                    <span class="print-skill-tag">{kw}</span>
-                  ))}
-                </div>
-              </div>
-            ))}
-          </section>
-        )}
-
-        <!-- Education -->
-        {education.length > 0 && (
-          <section style="margin-bottom: 14px;">
-            <h2 class="print-section-title">Education</h2>
-            {education.map((edu) => (
-              <div style="margin-bottom: 6px;">
-                <p style="font-size: 9.5pt; font-weight: 700; color: #111827; margin: 0;">
-                  {edu.institution}
-                </p>
-                <p style="font-size: 8.5pt; color: #4b5563; margin: 0;">
-                  {edu.studyType}{edu.area ? ` in ${edu.area}` : ''}
-                </p>
-                <p style="font-size: 8pt; color: #6b7280; margin: 0;">
-                  {formatDate(edu.startDate)} – {formatDate(edu.endDate)}
-                </p>
-              </div>
-            ))}
-          </section>
-        )}
-      </div>
-    </div>
-
-    <!-- Page 2: Foundation (full-width) -->
-    {(recentFoundation.length > 0 || earlierCareer.length > 0) && (
-      <section class="break-before-page">
-        <h2 class="print-section-title" style="margin-top: 0;">Foundation</h2>
-        <p style="font-size: 8pt; color: #9ca3af; margin: 0 0 10px;">
-          Pre-AI roles condensed to transferable value for agentic work
-        </p>
-
-        <div class="print-foundation-grid">
-          {recentFoundation.map((work) => (
-            <div class="break-inside-avoid" style="margin-bottom: 6px;">
-              <p style="font-size: 9.5pt; font-weight: 700; color: #111827; margin: 0;">
-                {work.position}
-              </p>
-              <p style="font-size: 8pt; color: #6b7280; margin: 0 0 1px;">
-                {work.name} · {formatDate(work.startDate)} – {formatDate(work.endDate)}
-              </p>
-              {work.highlights && work.highlights.length > 0 && (
-                <p style="font-size: 8pt; color: #4b5563; line-height: 1.3; margin: 0;">
-                  {work.highlights[0]}
-                </p>
-              )}
-            </div>
+    <main id="cv-document" data-role-labels={JSON.stringify(roleLabels)}>
+      <header class="print-header">
+        <h1>{basics.name}</h1>
+        <p id="print-role" class="print-label" hidden={!basics.label}>{basics.label}</p>
+        <ul class="print-contact">
+          {location && <li>{location}</li>}
+          {basics.email && <li><a href={`mailto:${basics.email}`}>{basics.email}</a></li>}
+          {basics.phone && <li><a href={`tel:${basics.phone}`}>{basics.phone}</a></li>}
+          {[...profileUrls].map((url) => (
+            <li><a href={url}>{url.replace(/^https?:\/\//i, '').replace(/\/$/, '')}</a></li>
           ))}
-        </div>
+        </ul>
+      </header>
 
-        {earlierCareer.length > 0 && (
-          <div style="margin-top: 10px;">
-            <p style="font-size: 8pt; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; color: #9ca3af; margin: 0 0 3px;">
-              Earlier Career
-            </p>
-            <p style="font-size: 8.5pt; color: #6b7280; line-height: 1.5; margin: 0;">
-              {earlierCareer.map((w) => {
-                const year = w.startDate ? w.startDate.split('-')[0] : '';
-                return `${w.position} at ${w.name} (${year})`;
-              }).join(' · ')}
-            </p>
-          </div>
-        )}
-      </section>
-    )}
+      {basics.summary && (
+        <section class="print-section">
+          <h2>Profile</h2>
+          <p>{basics.summary}{programmingLanguages && ` ${programmingLanguages}`}</p>
+        </section>
+      )}
 
-    <!-- Footer (fixed on every printed page) -->
-    <div class="print-footer">
-      {basics.name} — Generated via Portfolio · {new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' })}
-    </div>
+      {workGroups.some(({ jobs }) => jobs.length > 0) && (
+        <section class="print-section" data-role-section>
+          <h2>Experience</h2>
+          {workGroups.filter(({ jobs }) => jobs.length > 0).map(({ title, jobs, detailed }) => (
+            <section class="print-work-group" data-role-section>
+              <h3>{title}</h3>
+              {jobs.map((work) => {
+                const dates = formatWorkDates(work);
+                const highlights = work.highlights?.slice(0, detailed ? 3 : 1);
+                return (
+                  <article class="print-entry" data-print-roles={rolesFor('work', work)}>
+                    <div class="print-entry-heading">
+                      <h4>{[work.position, work.name].filter(Boolean).join(' · ')}</h4>
+                      {dates && <p class="print-dates">{dates}</p>}
+                    </div>
+                    {(detailed || !highlights?.length) && work.summary && <p>{work.summary}</p>}
+                    {!!highlights?.length && <ul>{highlights.map((highlight) => <li>{highlight}</li>)}</ul>}
+                  </article>
+                );
+              })}
+            </section>
+          ))}
+        </section>
+      )}
 
-    <!-- Auto-print script (skip if ?preview param present) -->
-    <script is:inline>
-      if (!new URLSearchParams(window.location.search).has('preview')) {
-        window.addEventListener('afterprint', () => window.close());
-        setTimeout(() => window.print(), 300);
+      {projects.length > 0 && (
+        <section class="print-section" data-role-section>
+          <h2>Open Source</h2>
+          <ul class="print-projects">
+            {projects.map((project) => (
+              <li class="print-project" data-print-roles={rolesFor('projects', project)}>
+                <strong><a href={project.url}>{project.name ?? project.url}</a></strong>
+                {project.description && <> · {project.description}</>}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {skills.length > 0 && (
+        <section class="print-section" data-role-section>
+          <h2>Skills</h2>
+          <ul class="print-skills">
+            {skills.map((skill) => (
+              <li data-print-roles={rolesFor('skills', skill)}>
+                <strong>{skill.name}</strong>
+                {!!skill.keywords?.length && <> · {skill.keywords.join(', ')}</>}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {!!resume.languages?.length && (
+        <section class="print-section">
+          <h2>Languages</h2>
+          <p>{resume.languages.map(({ language, fluency }) => [language, fluency].filter(Boolean).join(' — ')).join(' · ')}</p>
+        </section>
+      )}
+
+      {education.length > 0 && (
+        <section class="print-section">
+          <h2>Education</h2>
+          {education.map((school) => {
+            const dates = formatWorkDates(school);
+            return (
+              <article class="print-entry">
+                <div class="print-entry-heading">
+                  <h3>{school.institution}</h3>
+                  {dates && <p class="print-dates">{dates}</p>}
+                </div>
+                <p>{[school.studyType, school.area].filter(Boolean).join(' · ')}</p>
+              </article>
+            );
+          })}
+        </section>
+      )}
+    </main>
+
+    <script>
+      import { getRoleFromSearchParams } from '@/lib/role-filter';
+
+      const params = new URLSearchParams(window.location.search);
+      const role = getRoleFromSearchParams(params);
+      const cv = document.getElementById('cv-document');
+
+      if (cv && role !== 'all') {
+        const labels = JSON.parse(cv.dataset.roleLabels ?? '{}');
+        const label = document.getElementById('print-role');
+        if (label && labels[role]) {
+          label.textContent = [label.textContent, labels[role]].filter(Boolean).join(' · ');
+          label.hidden = false;
+          document.title = `${cv.querySelector('h1')?.textContent} — ${labels[role]}`;
+        }
+        for (const entry of cv.querySelectorAll<HTMLElement>('[data-print-roles]')) {
+          entry.hidden = !entry.dataset.printRoles?.split(' ').includes(role);
+        }
+        for (const section of cv.querySelectorAll<HTMLElement>('[data-role-section]')) {
+          section.hidden = !section.querySelector('[data-print-roles]:not([hidden])');
+        }
+      }
+
+      const print = () => window.print();
+      document.getElementById('print-cv')?.addEventListener('click', print);
+      if (!params.has('preview')) {
+        if (document.readyState === 'complete') {
+          print();
+        } else {
+          window.addEventListener('load', print, { once: true });
+        }
       }
     </script>
   </body>

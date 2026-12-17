@@ -1,10 +1,94 @@
+import { readFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
+import resume from '../src/content/resume/alex.json';
+import release from '../src/content/resume/release.json';
+
+const languagePreference = resume.custom.workPreferences.programmingLanguages;
 
 test.describe('Work Page', () => {
   test('shows resume content', async ({ page }) => {
     await page.goto('/work');
     await expect(page.getByRole('heading', { name: 'Alex Alexandrescu' })).toBeVisible();
-    await expect(page.getByText('Agentic Engineer', { exact: true }).first()).toBeVisible();
+    await expect(page.getByRole('paragraph').filter({ hasText: languagePreference })).toBeVisible();
+    await expect(page.getByText(resume.basics.label, { exact: true })).toBeVisible();
+    await expect(
+      page.getByLabel('Experience timeline').getByRole('heading', { level: 3 })
+    ).toHaveCount(resume.work.length);
+    await expect(page.getByRole('link', { name: 'Download JSON' })).toHaveAttribute(
+      'href',
+      `https://github.com/alexcatdad/alexcatdad/releases/download/${release.tag}/resume.json`
+    );
+    await page.getByText(/Open to work|Unavailable for new work/).click();
+    await expect(
+      page.getByText(resume.custom.workPreferences.location, { exact: true })
+    ).toBeVisible();
+  });
+
+  test('copies the entire tagged profile without a download', async ({ page, context }) => {
+    await context.grantPermissions(['clipboard-write', 'clipboard-read']);
+    await page.goto('/');
+    await page.getByRole('link', { name: 'Ask your AI assistant about me', exact: true }).click();
+    await expect(page.getByRole('link', { name: 'View JSON on GitHub' })).toHaveAttribute(
+      'href',
+      `https://github.com/alexcatdad/alexcatdad/blob/${release.tag}/resume.json`
+    );
+    await page.getByRole('button', { name: 'Copy AI prompt' }).click();
+    await expect(page.getByText(/Copied the prompt/)).toBeVisible();
+    const copied = await page.evaluate(() => navigator.clipboard.readText());
+    expect(copied).toContain('No download is needed');
+    expect(copied.split(languagePreference)).toHaveLength(2);
+    expect(copied).not.toContain('attached resume.json');
+    const raw = readFileSync('src/content/resume/alex.json', 'utf8');
+    expect(copied.endsWith(`<profile>\n${raw.trim()}\n</profile>\n`)).toBeTruthy();
+  });
+
+  test('offers manual copying when clipboard access fails on mobile', async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 812 });
+    await page.addInitScript(() =>
+      Object.defineProperty(navigator, 'clipboard', { value: undefined })
+    );
+    await page.goto('/work');
+    await page.getByRole('button', { name: 'Copy AI prompt' }).click();
+    const field = page.getByRole('textbox', { name: 'Prompt and complete JSON résumé' });
+    await expect(field).toBeVisible();
+    expect(
+      await field.evaluate(
+        (el: HTMLTextAreaElement) => el.selectionEnd - el.selectionStart === el.value.length
+      )
+    ).toBe(true);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(375);
+  });
+
+  test('role-specific Markdown and print agree with the timeline', async ({ page }) => {
+    await page.goto('/work?role=ai-engineer');
+    await expect(page.getByText('Clear filter (AI engineering)')).toBeVisible();
+    const timeline = page.getByLabel('Experience timeline');
+    await expect(timeline.getByText('Asource', { exact: true })).toBeVisible();
+    await expect(timeline.getByText('RCKT', { exact: true })).toHaveCount(0);
+    await expect(page.getByRole('link', { name: 'Print / Save as PDF' })).toHaveAttribute(
+      'href',
+      '/work/print?role=ai-engineer'
+    );
+    const downloading = page.waitForEvent('download');
+    await page.getByText('Download Markdown').click();
+    const markdown = readFileSync(await (await downloading).path(), 'utf8');
+    const contract = resume.work.find((job) => job.name === 'Asource')?.custom?.contract;
+    if (contract?.scheduledEnd) {
+      const end = new Date(contract.scheduledEnd).toLocaleDateString('en-GB', {
+        dateStyle: 'medium',
+        timeZone: 'UTC',
+      });
+      expect(markdown).toContain(`scheduled end ${end}`);
+    }
+    expect(markdown).toContain('https://github.com/alexcatdad/scratchpad');
+    expect(markdown).not.toContain('RCKT');
+    expect(markdown).toMatch(languagePreference);
+    await page.goto('/work/print?preview&role=ai-engineer');
+    await expect(page.locator('#cv-document')).toContainText(languagePreference, {
+      useInnerText: true,
+    });
+    await expect(page.locator('#cv-document')).toContainText('Asource', { useInnerText: true });
+    await expect(page.locator('#cv-document')).not.toContainText('RCKT', { useInnerText: true });
   });
 
   test('tab navigation switches sections', async ({ page }) => {
@@ -22,17 +106,18 @@ test.describe('Work Page', () => {
     await expect(page.locator('[data-resume-section="skills"]')).toBeVisible();
   });
 
-  test('download menu opens with options', async ({ page }) => {
+  test('shows PDF and Markdown actions without a menu', async ({ page }) => {
+    const errors: string[] = [];
+    page.on('pageerror', (error) => errors.push(error.message));
     await page.goto('/work');
-
-    // Wait for download FAB to appear
-    const fab = page.locator('button[aria-label="Open download menu"]');
-    await expect(fab).toBeVisible();
-
-    // Open menu
-    await fab.click();
-    await expect(page.locator('text=Download PDF')).toBeVisible();
-    await expect(page.locator('text=Download Markdown')).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Print / Save as PDF' })).toHaveAttribute(
+      'href',
+      '/work/print'
+    );
+    await expect(page.getByRole('button', { name: 'Download Markdown' })).toBeVisible();
+    await expect(page.getByText('Independent consulting', { exact: true })).toBeVisible();
+    await expect(page.getByText(/Present . Present/)).toHaveCount(0);
+    expect(errors).toEqual([]);
   });
 
   test('role filtering via query param', async ({ page }) => {
@@ -54,5 +139,8 @@ test.describe('Work Page', () => {
     await expect(page.getByRole('heading', { name: 'Alex Alexandrescu' })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Foundation' })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Open Source' })).toBeVisible();
+    await expect(page.locator('.print-project a')).toHaveCount(
+      resume.projects.filter((project) => project.url).length
+    );
   });
 });

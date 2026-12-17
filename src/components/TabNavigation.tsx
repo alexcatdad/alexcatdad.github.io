@@ -17,14 +17,14 @@ export function TabNavigation({ activeTab, onTabChange }: TabNavigationProps) {
   ];
 
   return (
-    <div className="mb-8 flex flex-wrap gap-2 rounded-2xl border border-border bg-secondary/50 p-2 text-sm font-semibold text-muted-foreground dark:border-border dark:bg-card dark:text-muted-foreground">
+    <div className="flex flex-wrap gap-1 rounded-2xl border border-border bg-secondary/50 p-2 text-sm font-semibold text-muted-foreground dark:border-border dark:bg-card dark:text-muted-foreground">
       {tabs.map((tab) => {
         const isActive = activeTab === tab.id;
         return (
           <button
             key={tab.id}
             className={cn(
-              'relative flex-1 rounded-xl px-4 py-2 transition-all duration-200',
+              'relative flex-1 rounded-xl px-2 py-2 transition-all duration-200',
               'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60',
               isActive
                 ? 'bg-primary text-primary-foreground shadow-apple'

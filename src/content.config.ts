@@ -16,34 +16,48 @@ const profileSchema = z.object({
   url: z.string(),
 });
 
-const basicsSchema = z.object({
-  name: z.string().optional(),
-  label: z.string().optional(),
-  image: z.string().optional(),
-  email: z.string().optional(),
-  phone: z.string().optional(),
-  url: z.string().optional(),
-  summary: z.string().optional(),
-  location: locationSchema.optional(),
-  profiles: z.array(profileSchema).optional(),
-  pronouns: z.string().optional(),
-  workPreferences: z.record(z.unknown()).optional(),
-});
+const basicsSchema = z
+  .object({
+    name: z.string().optional(),
+    label: z.string().optional(),
+    image: z.string().optional(),
+    email: z.string().optional(),
+    phone: z.string().optional(),
+    url: z.string().optional(),
+    summary: z.string().optional(),
+    location: locationSchema.optional(),
+    profiles: z.array(profileSchema).optional(),
+    custom: z.object({ pronouns: z.string().optional() }).optional(),
+  })
+  .transform(({ custom, ...basics }) => ({ ...basics, pronouns: custom?.pronouns }));
 
-const workSchema = z.object({
-  name: z.string().optional(),
-  location: z.string().optional(),
-  description: z.string().optional(),
-  position: z.string().optional(),
-  url: z.string().optional(),
-  startDate: z.string().optional(),
-  endDate: z.string().optional(),
-  summary: z.string().optional(),
-  highlights: z.array(z.string()).optional(),
-  keywords: z.array(z.string()).optional(),
-  teamSize: z.number().optional(),
-  roles: z.array(z.string()).optional(),
-});
+const workSchema = z
+  .object({
+    name: z.string().optional(),
+    location: z.string().optional(),
+    description: z.string().optional(),
+    position: z.string().optional(),
+    url: z.string().optional(),
+    startDate: z.string().optional(),
+    endDate: z.string().optional(),
+    summary: z.string().optional(),
+    highlights: z.array(z.string()).optional(),
+    custom: z
+      .object({
+        keywords: z.array(z.string()).optional(),
+        teamSize: z.number().optional(),
+        roles: z.array(z.string()).optional(),
+        contract: z.object({ scheduledEnd: z.string().optional() }).optional(),
+      })
+      .optional(),
+  })
+  .transform(({ custom, ...work }) => ({
+    ...work,
+    keywords: custom?.keywords,
+    teamSize: custom?.teamSize,
+    roles: custom?.roles,
+    scheduledEnd: custom?.contract?.scheduledEnd,
+  }));
 
 const volunteerSchema = z.object({
   organization: z.string().optional(),
@@ -113,42 +127,10 @@ const projectSchema = z.object({
   type: z.string().optional(),
 });
 
-const targetRoleSchema = z.object({
-  label: z.string(),
-  summaryFocus: z.string(),
-  prioritySections: z.array(z.string()),
-  yearsToInclude: z.number(),
-});
-
-const customExtensionsSchema = z.object({
-  tagline: z.string().optional(),
-  targetRoles: z.record(targetRoleSchema).optional(),
-  companyPreferences: z
-    .object({
-      primary: z.string().optional(),
-      secondary: z.string().optional(),
-    })
-    .optional(),
-  coverLetterHooks: z.record(z.string()).optional(),
-  keyAchievements: z.array(z.string()).optional(),
-  quantifiableMetrics: z
-    .object({
-      yearsExperience: z.number().optional(),
-      teamsLed: z.number().optional(),
-      companyTypes: z.array(z.string()).optional(),
-      remoteYears: z.number().optional(),
-    })
-    .optional(),
-});
-
 const resume = defineCollection({
   loader: file('src/content/resume/alex.json', {
-    parser: (text) => {
-      const data = JSON.parse(text);
-      // file() expects an array or an object with id keys
-      // Since this is a single entry, wrap it
-      return [data];
-    },
+    // Keep the tagged JSON intact and supply the entry ID required by Astro.
+    parser: (text) => [{ ...JSON.parse(text), id: 'alex' }],
   }),
   schema: z.object({
     id: z.string(),
@@ -161,7 +143,17 @@ const resume = defineCollection({
         canonical: z.string().optional(),
       })
       .optional(),
-    basics: basicsSchema.optional(),
+    basics: basicsSchema,
+    custom: z.object({
+      workPreferences: z.object({
+        availableForWork: z.boolean(),
+        asOf: z.string(),
+        engagements: z.array(z.string()),
+        location: z.string(),
+        agents: z.string(),
+        programmingLanguages: z.string().optional(),
+      }),
+    }),
     work: z.array(workSchema).optional(),
     volunteer: z.array(volunteerSchema).optional(),
     education: z.array(educationSchema).optional(),
@@ -189,7 +181,6 @@ const resume = defineCollection({
       )
       .optional(),
     projects: z.array(projectSchema).optional(),
-    _custom: customExtensionsSchema.optional(),
   }),
 });
 
