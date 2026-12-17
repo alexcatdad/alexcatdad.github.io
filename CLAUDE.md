@@ -17,7 +17,7 @@ bunx playwright test     # E2E tests (requires build first)
 
 ## Architecture
 
-Astro static site portfolio deployed on GitHub Pages. Four pages, React islands for interactive CV components, zero backend.
+Astro static site portfolio served at https://escu.dev by Cloudflare Workers Static Assets. Includes React islands for interactive CV components, zero backend.
 
 ### Pages
 
@@ -69,7 +69,7 @@ api.github.com/users/alexcatdad/repos → fetchGitHubRepos() → /projects (buil
 - **Types**: JSON Resume v1.0.0 schema (`src/types/json-resume.ts`) with custom extensions
 - **Linting**: Biome — single quotes, 2-space indent, 100-char lines, `useImportType: error`
 - **Testing**: Playwright E2E tests (`e2e/`)
-- **Deployment**: GitHub Pages via GitHub Actions (`withastro/action`)
+- **Deployment**: Cloudflare Workers Builds from the generated `deploy` branch
 - **PDF**: `@react-pdf/renderer` (client-side generation)
 
 ## Biome Rules
@@ -83,7 +83,6 @@ api.github.com/users/alexcatdad/repos → fetchGitHubRepos() → /projects (buil
 ## Security
 
 - `<meta>` tags for `noindex/nofollow/noarchive` and `no-referrer` (in Base.astro layout)
-- GitHub Pages cannot set HTTP headers — uses meta tags instead
 - No secrets or env vars required (zero-backend static site)
 - Optional `GITHUB_TOKEN` env var for higher GitHub API rate limits in CI
 
@@ -91,8 +90,8 @@ api.github.com/users/alexcatdad/repos → fetchGitHubRepos() → /projects (buil
 
 GitHub Actions (`.github/workflows/deploy.yml`):
 1. **lint** — `bunx biome ci .`
-2. **build** — `bun run build`, uploads artifact for test + Pages
+2. **build** — `bun run build`, uploads the static artifact for tests and publication
 3. **test** — downloads build artifact, Playwright E2E
-4. **deploy** — `actions/deploy-pages` (main only, skipped on PRs)
+4. **publication** — main publishes the tested files to `deploy` for Cloudflare. See README.md.
 
 Triggers: push to main, PR to main, weekly cron (Sunday 00:00 UTC), manual dispatch.
