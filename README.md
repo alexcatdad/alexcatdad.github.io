@@ -1,6 +1,6 @@
 # alexcatdad.github.io
 
-Personal GitHub Pages site.
+Personal portfolio at [escu.dev](https://escu.dev/).
 
 ## Project metadata (`.project.json`)
 
@@ -9,15 +9,15 @@ Project card inclusion and rendering for `/projects` is driven by per-repo `/.pr
 - Spec and behavior: `docs/project-metadata.md`
 - JSON Schema: `docs/project-meta.schema.json`
 
-## Cloudflare pilot
+## Production deployment
 
-GitHub Pages remains the production site. After the build and Playwright
-checks pass on main, the Cloudflare pilot job publishes the tested dist
-artifact to the generated deploy branch. Weekly and manual main runs use
-the same checks. Pull requests cannot publish.
+GitHub Actions publishes the tested static artifact to the generated `deploy`
+branch after successful main builds, including weekly and manual runs.
+Pull requests only validate. Cloudflare Workers Builds watches `deploy` on
+`escu-dev` with previews disabled, no build command and `npx wrangler deploy`.
+Check the published commit against Cloudflare build history and verify
+https://escu.dev/ after deployment. The www hostname redirects to the apex.
 
-Configure Workers Builds for escu-dev with only deploy as the production
-branch, previews disabled, an empty build command and `npx wrangler deploy`.
-Verify the deploy commit in Cloudflare build history and check the workers.dev
-site before connecting a custom domain. Removing the pilot job stops future
-handoffs without affecting the Pages job.
+Astro's site setting defines the canonical and social URL origin. The CV
+shortcut and print view point to the main work page. Project sites keep
+their independent addresses until each project moves.

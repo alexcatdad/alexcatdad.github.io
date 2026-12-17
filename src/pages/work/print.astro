@@ -1,5 +1,6 @@
 ---
 import '@/styles/print.css';
+import PageMetadata from '@/components/PageMetadata.astro';
 import { getEntry } from 'astro:content';
 import { splitWorkByEra } from '@/lib/resume-utils';
 import { filterResumeByRole, getRoleFromSearchParams } from '@/lib/role-filter';
@@ -53,7 +54,11 @@ const education = filtered.education ?? [];
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="robots" content="noindex, nofollow" />
-    <title>{basics.name} — {displayTitle || 'Resume'}</title>
+    <PageMetadata
+      canonicalPath="/work/"
+      title={`${basics.name} — ${displayTitle || 'Resume'}`}
+      description="Commercial work experience and résumé."
+    />
   </head>
   <body class="print-body">
     <!-- Page 1: Two-column layout -->

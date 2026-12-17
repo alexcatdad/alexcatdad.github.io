@@ -3,7 +3,7 @@ import tailwindcss from '@tailwindcss/vite';
 import { defineConfig } from 'astro/config';
 
 export default defineConfig({
-  site: 'https://alexcatdad.github.io',
+  site: 'https://escu.dev',
   output: 'static',
   integrations: [react()],
   vite: {

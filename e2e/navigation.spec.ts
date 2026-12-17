@@ -49,3 +49,28 @@ test.describe('Navigation', () => {
     await expect(page).toHaveURL('/work');
   });
 });
+
+test('canonical and social URLs use the production domain', async ({ browser }) => {
+  const page = await browser.newPage({ javaScriptEnabled: false });
+  for (const path of [
+    '/',
+    '/work/',
+    '/cv/',
+    '/work/print/',
+    '/stats/',
+    '/open-source/',
+    '/bored/',
+  ]) {
+    await page.goto(`${path}?source=test#section`, { waitUntil: 'domcontentloaded' });
+    const target = ['/cv/', '/work/print/'].includes(path) ? '/work/' : path;
+    const url = `https://escu.dev${target}`;
+    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', url);
+    await expect(page.locator('meta[property="og:url"]')).toHaveAttribute('content', url);
+    await expect(page.locator('meta[property="og:title"]')).toHaveAttribute(
+      'content',
+      await page.title()
+    );
+    await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', /noindex/);
+  }
+  await page.close();
+});
