@@ -50,7 +50,7 @@ jobs:
 
   test:
     needs: build
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
       - uses: oven-sh/setup-bun@v2
@@ -96,3 +96,13 @@ jobs:
       - name: Deploy to GitHub Pages
         uses: actions/deploy-pages@v4
         id: deployment
+
+  cloudflare-pilot:
+    needs: [build, test]
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    permissions:
+      contents: write
+    uses: alexcatdad/ci-actions/.github/workflows/cloudflare-static-deploy.yml@af86e0bfd164fd8c2b9b5931341f6fe004f29639
+    with:
+      worker-name: escu-dev
+      artifact-name: dist
