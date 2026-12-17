@@ -42,12 +42,6 @@ jobs:
           name: dist
           path: dist/
 
-      - name: Upload Pages artifact
-        if: github.event_name != 'pull_request'
-        uses: actions/upload-pages-artifact@v3
-        with:
-          path: dist/
-
   test:
     needs: build
     runs-on: ubuntu-24.04
@@ -82,22 +76,7 @@ jobs:
           path: playwright-report/
           retention-days: 7
 
-  deploy:
-    needs: [build, test]
-    if: github.event_name != 'pull_request'
-    runs-on: ubuntu-latest
-    permissions:
-      pages: write
-      id-token: write
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    steps:
-      - name: Deploy to GitHub Pages
-        uses: actions/deploy-pages@v4
-        id: deployment
-
-  cloudflare-pilot:
+  cloudflare:
     needs: [build, test]
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     permissions:
@@ -105,4 +84,16 @@ jobs:
     uses: alexcatdad/ci-actions/.github/workflows/cloudflare-static-deploy.yml@af86e0bfd164fd8c2b9b5931341f6fe004f29639
     with:
       worker-name: escu-dev
+      artifact-name: dist
+
+  legacy-pages:
+    needs: cloudflare
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    uses: alexcatdad/ci-actions/.github/workflows/pages-redirect.yml@1222f9f9f8f210ea03241832d197d07d4d99ae73
+    with:
+      destination: https://escu.dev
       artifact-name: dist

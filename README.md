@@ -21,3 +21,11 @@ https://escu.dev/ after deployment. The www hostname redirects to the apex.
 Astro's site setting defines the canonical and social URL origin. The CV
 shortcut and print view point to the main work page. Project sites keep
 their independent addresses until each project moves.
+
+## Legacy links
+
+GitHub Pages publishes redirects for the portfolio HTML routes after the
+validated site reaches the deploy branch. JavaScript preserves query strings
+and fragments. The fallback link goes to the same route on escu.dev.
+Project sites remain independent. To restore the original Pages site,
+revert the redirect workflow change and rerun the main workflow.
