@@ -1,0 +1,450 @@
+#dungeon-root {
+  --background: #091b20;
+  --foreground: #f9ebce;
+  --muted-foreground: #c4c6b6;
+  --border: #41504a;
+  --accent: #ffcd80;
+  --card: #12282b;
+  --muted: #182f32;
+  --secondary: #1d383a;
+  --secondary-foreground: #ffdda1;
+  --dungeon-hp: #de7764;
+  --room-gold: #a77c49;
+  --room-frame: min(100%, 66rem);
+  display: flex;
+  flex-direction: column;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overflow-anchor: none;
+  background: #0c171c;
+}
+#dungeon-root > :is(.dungeon-header, .dungeon-stage, .dungeon-controls) {
+  flex: none;
+}
+#dungeon-root .dungeon-stage {
+  box-sizing: border-box;
+  position: relative;
+  width: min(100%, 67.5rem);
+  margin: auto auto 0;
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(17rem, 2fr);
+  align-items: stretch;
+  min-height: 0;
+  padding: .75rem .75rem 0;
+  overflow: visible;
+  gap: 0;
+}
+#dungeon-root[data-phase=menu] .dungeon-stage {
+  margin-bottom: auto;
+}
+#dungeon-root[data-phase=transition] .dungeon-stage {
+  min-height: min(26rem, 62vh);
+}
+#dungeon-root[data-room=battle] { --tile: 0% 0%; }
+#dungeon-root[data-room=cache] { --tile: 50% 0%; }
+#dungeon-root[data-room=mimic] { --tile: 100% 0%; }
+#dungeon-root[data-room=shrine] { --tile: 0% 50%; }
+#dungeon-root[data-room=merchant] { --tile: 50% 50%; }
+#dungeon-root[data-room=rest] { --tile: 100% 50%; }
+#dungeon-root[data-room=trap] { --tile: 0% 100%; }
+#dungeon-root[data-room=lore] { --tile: 50% 100%; }
+#dungeon-root[data-room=boss] { --tile: 100% 100%; }
+#dungeon-root .nyx-scene {
+  position: relative;
+  min-height: 0;
+  flex: none;
+  grid-area: 1 / 1;
+  place-self: start stretch;
+  width: 100%;
+  height: auto;
+  margin: 0;
+  aspect-ratio: 1672 / 941;
+  background: url('/nyx-rooms.webp') var(--tile) / 300% 300% no-repeat;
+  border: 1px solid var(--room-gold);
+  border-radius: .65rem 0 0 0;
+  isolation: isolate;
+  box-shadow: inset 0 0 0 3px #142527, 0 10px 40px #0005;
+  overflow: hidden;
+}
+#dungeon-root[data-room=post] .nyx-scene {
+  background: url('/nyx-post.webp') center / contain no-repeat #142129;
+}
+#dungeon-root .nyx-scene::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at 39% 74%, transparent 6%, #021024 76%);
+  opacity: calc((1 - var(--light)) * .84);
+  transition: opacity .4s;
+}
+#dungeon-root #lantern-status {
+  position: absolute;
+  left: .65rem;
+  top: .65rem;
+  padding: .3rem .6rem;
+  background: #102127;
+  color: #fff0cf;
+  max-width: calc(100% - 1.3rem);
+  font: 1rem/1.3 Georgia, serif;
+  text-shadow: none;
+  border-radius: .25rem;
+}
+#dungeon-root .dungeon-encounter {
+  grid-area: 1 / 2;
+  min-width: 0;
+  padding: clamp(.85rem, 2vw, 1.4rem);
+  border: 1px solid var(--room-gold);
+  border-inline-start: 0;
+  border-radius: 0 .65rem 0 0;
+  background: #14262d;
+  font: 1rem/1.45 Georgia, serif;
+  overflow-wrap: anywhere;
+}
+
+#dungeon-root .dungeon-encounter__header {
+  display: grid;
+  gap: .28rem;
+  margin-bottom: .45rem;
+}
+
+#dungeon-root .dungeon-encounter__intent {
+  margin: 0;
+  color: #ffce8b;
+  font: 700 1rem/1.35 Georgia, serif;
+  white-space: normal;
+}
+
+#dungeon-root .dungeon-encounter :is(p, .dungeon-encounter__intent):empty { display: none; }
+#dungeon-root #room-title {
+  color: #ffe3b3;
+  font: 600 clamp(1.45rem, 3vw, 2rem)/1.12 Georgia, serif;
+  text-transform: none;
+  letter-spacing: 0;
+}
+#dungeon-root #room-description {
+  margin: 0;
+  color: #fff1d9;
+  font: 1rem/1.45 Georgia, serif;
+}
+#dungeon-root #room-mission, #dungeon-root #room-risk { display: none; }
+#dungeon-root #decision-debuffs, #dungeon-root #latest-outcome {
+  margin: .55rem 0 0;
+  color: #ffdb9c;
+  font: 1rem/1.4 Georgia, serif;
+}
+#dungeon-root #latest-outcome {
+  border-top: 1px solid #6f6148;
+  padding-top: .55rem;
+}
+#dungeon-root .dungeon-quest-brief, #dungeon-root #run-summary,
+#dungeon-root #transition-ascii { display: none; }
+#dungeon-root .dungeon-log {
+  flex: 0 0 2.4rem;
+  width: min(100%, 56rem);
+  margin-inline: auto;
+  overflow-y: auto;
+}
+@media (max-width: 700px) {
+  #dungeon-root .dungeon-stage {
+    grid-template-columns: minmax(0, 1fr);
+    padding: .4rem .55rem 0;
+  }
+  #dungeon-root .nyx-scene { border-radius: .5rem .5rem 0 0; }
+  #dungeon-root .dungeon-encounter {
+    grid-area: 2 / 1;
+    border-radius: 0;
+    border-inline-start: 1px solid var(--room-gold);
+    border-top: 0;
+    padding: .8rem;
+  }
+  #dungeon-root .dungeon-header { padding: .4rem; }
+  #dungeon-root .dungeon-header__brand { display: none; }
+  #dungeon-root .dungeon-header__actions { width: 100%; justify-content: space-between; }
+  #dungeon-root .dungeon-log { flex-basis: 1.45rem; }
+}
+@media (min-width: 1024px) {
+  #dungeon-root #sidebar-toggle, #dungeon-root #sidebar-close { display: none; }
+}
+#dungeon-root .nyx-result { display: none; }
+@media (prefers-reduced-motion: no-preference) {
+  #dungeon-root[data-phase=room] .nyx-scene { animation: nyx-arrive .32s ease-out; }
+  #dungeon-root[data-phase=room]:not([data-room=post]) .nyx-scene::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    mix-blend-mode: screen;
+    background: radial-gradient(circle at 39.5% 74%, #ffac3299, #ff9a252e 9%, transparent 22%);
+    animation: nyx-glow 2.3s ease-in-out infinite alternate;
+  }
+  #dungeon-root[data-phase=transition] .nyx-scene::before {
+    background: #03151c;
+    animation: nyx-fade 1.4s ease-in forwards;
+  }
+  @keyframes nyx-glow { from { opacity: .18; } to { opacity: var(--light); } }
+  @keyframes nyx-arrive { from { opacity: .25; } }
+  @keyframes nyx-fade { from { opacity: 0; } to { opacity: .92; } }
+
+}
+
+#dungeon-root #nyx-walk[hidden] { display: none; }
+#dungeon-root #nyx-walk:not([hidden]) {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  background: #12141d;
+}
+#dungeon-root[data-phase=transition] .dungeon-stage > :not(#nyx-walk) { visibility: hidden; }
+#dungeon-root .dungeon-walk__canvas {
+  width: min(100%, 70rem);
+  max-height: 75%;
+  object-fit: contain;
+  image-rendering: pixelated;
+}
+#dungeon-root .dungeon-walk__controls {
+  position: relative;
+  width: min(100%, 70rem);
+  height: 3rem;
+}
+#dungeon-root .dungeon-walk__button {
+  position: absolute;
+  left: var(--walk-x);
+  transform: translateX(-50%);
+  max-width: 32%;
+  padding: .35rem .5rem;
+  border: 1px solid #aa8555;
+  border-radius: .25rem;
+  background: #17252a;
+  color: #ffdda1;
+  cursor: pointer;
+}
+#dungeon-root .dungeon-walk__button--note { top: 2.5rem; }
+#dungeon-root .dungeon-walk__help { margin: 2.5rem 0 0; color: #ffdda1; font-size: .75rem; }
+
+#dungeon-root #nyx-world {
+  display: none;
+}
+
+#dungeon-root[data-immersive][data-phase=room] {
+  overflow: hidden;
+}
+
+#dungeon-root[data-immersive][data-phase=room] .dungeon-stage {
+  display: block;
+  flex: 1 1 0;
+  width: 100%;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  isolation: isolate;
+  background: #10191c;
+}
+
+#dungeon-root[data-immersive][data-phase=room] .nyx-scene {
+  display: none;
+}
+
+#dungeon-root[data-immersive][data-phase=room] #nyx-world {
+  display: block;
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+
+#dungeon-root[data-immersive][data-phase=room] :is(#nyx-canvas, #nyx-targets) {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+#dungeon-root[data-immersive][data-phase=room] #nyx-canvas {
+  display: block;
+}
+
+#dungeon-root[data-immersive][data-phase=room] #nyx-targets {
+  z-index: 1;
+  pointer-events: none;
+}
+
+#dungeon-root[data-immersive][data-phase=room] #nyx-targets :is(button, [role=button]) {
+  pointer-events: auto;
+}
+
+#dungeon-root[data-immersive][data-phase=room] .dungeon-encounter {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 2;
+  max-width: none;
+  padding: clamp(.55rem, 1.8vw, 1.4rem) clamp(.75rem, 4vw, 4rem) 1.25rem;
+  border: 0;
+  border-radius: 0;
+  background: linear-gradient(180deg, #081217f2, #0b151ce6 68%, transparent);
+  pointer-events: none;
+  text-shadow: 0 1px 3px #000;
+}
+
+#dungeon-root[data-immersive][data-phase=room] .dungeon-encounter__header {
+  display: grid;
+  gap: .38rem;
+  margin-bottom: .35rem;
+}
+
+#dungeon-root[data-immersive][data-phase=room] #room-title {
+  color: #fff0cf;
+  font-size: clamp(1.25rem, 3vw, 2.45rem);
+  animation: none;
+}
+
+#dungeon-root[data-immersive][data-phase=room] #room-intent {
+  max-width: 46ch;
+  color: #ffda93;
+  font-size: .95rem;
+  line-height: 1.3;
+}
+
+#dungeon-root[data-phase=room] #room-intent[data-opening] {
+  justify-self: start;
+  border-inline-start: .2rem solid #f6cc79;
+  padding: .18rem .45rem;
+  background: #2b2118;
+  color: #fff0bd;
+  font-weight: 700;
+  animation: none;
+}
+
+#dungeon-root[data-immersive][data-phase=room] #room-description {
+  max-width: 62ch;
+  line-height: 1.35;
+}
+
+#dungeon-root[data-immersive][data-phase=room] :is(#latest-outcome, #decision-debuffs) {
+  margin: .28rem 0 0;
+  border: 0;
+  padding: 0;
+  font-size: .9rem;
+  line-height: 1.3;
+}
+
+#dungeon-root[data-phase=room]:has(#room-intent[data-safe-stop]) #lantern-status {
+  display: none;
+}
+
+#dungeon-root[data-immersive][data-phase=room] #decision-debuffs {
+  color: #ffdab8;
+}
+
+@media (max-width: 540px), (max-height: 520px) {
+  #dungeon-root[data-immersive][data-phase=room] .dungeon-encounter {
+    padding-bottom: .65rem;
+  }
+
+  #dungeon-root[data-immersive][data-phase=room] .dungeon-encounter__header {
+    gap: .22rem;
+    margin-bottom: .25rem;
+  }
+
+  #dungeon-root[data-immersive][data-phase=room] :is(#room-description, #latest-outcome):not(:empty) {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+  }
+
+  #dungeon-root[data-immersive][data-phase=room]
+    .dungeon-encounter:has(#room-intent[data-safe-stop], :is(#latest-outcome, #decision-debuffs):not(:empty))
+    #room-description:not(:empty),
+  #dungeon-root[data-immersive][data-phase=room][data-room=boss] #room-description:not(:empty) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
+@media (max-height: 390px) and (orientation: landscape) {
+  #dungeon-root[data-immersive][data-phase=room] .dungeon-encounter {
+    padding: .35rem .7rem .45rem;
+  }
+
+  #dungeon-root[data-immersive][data-phase=room] .dungeon-encounter__header {
+    gap: .14rem;
+    margin-bottom: 0;
+  }
+
+  #dungeon-root[data-immersive][data-phase=room] #room-title {
+    font-size: 1.25rem;
+  }
+
+  #dungeon-root[data-immersive][data-phase=room] #room-description:not(:empty) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
+#dungeon-root[data-phase=buff] {
+  background:
+    linear-gradient(180deg, #0d1018b3, #17132038 38%, #171121a6 79%, #100e17e6),
+    url('/nyx-gifts.webp') center top / cover no-repeat #130e1a;
+}
+
+#dungeon-root[data-phase=buff] .dungeon-stage {
+  display: block;
+  width: 100%;
+  margin: 0;
+  padding: clamp(1.25rem, 8vh, 6rem) .9rem 0;
+}
+
+#dungeon-root[data-phase=buff] :is(.nyx-scene, #latest-outcome, #decision-debuffs) {
+  display: none;
+}
+
+#dungeon-root[data-phase=buff] .dungeon-encounter {
+  max-width: 39rem;
+  margin-inline: auto;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  text-align: center;
+  text-shadow: 0 2px 6px #100c14;
+}
+
+#dungeon-root[data-phase=buff] .dungeon-encounter__header {
+  justify-items: center;
+  justify-content: center;
+  margin-bottom: .45rem;
+}
+
+#dungeon-root[data-phase=buff] #room-title {
+  width: 100%;
+  text-align: center;
+  color: #ffe8ac;
+  font-size: clamp(2rem, 7vw, 4.7rem);
+  font-weight: 500;
+}
+
+#dungeon-root[data-phase=buff] #room-description {
+  max-width: 42ch;
+  margin-inline: auto;
+  color: #fff3da;
+  font-size: clamp(1rem, 2.45vw, 1.24rem);
+}
+
+@media (max-height: 600px) {
+  #dungeon-root[data-phase=buff] .dungeon-stage { padding-top: clamp(.85rem, 3.5vh, 1.35rem); }
+  #dungeon-root[data-phase=buff] #room-title { font-size: clamp(2rem, 8vh, 3.4rem); }
+}

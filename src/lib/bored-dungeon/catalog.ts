@@ -13,6 +13,7 @@ import type {
   EntityKey,
   LocationKey,
   MetaUpgradeDefinition,
+  RoomType,
 } from './types';
 
 export const STORAGE_KEY = 'bored-dungeon-v3';
@@ -62,7 +63,7 @@ export const buffCatalog: BuffDefinition[] = [
   {
     key: 'bone_guard',
     label: 'Bone Guard',
-    description: '+1 guard.',
+    description: '+1 guard to absorb 1 more damage per hit.',
     stackable: true,
     apply: (run) => {
       run.guard += 1;
@@ -71,7 +72,7 @@ export const buffCatalog: BuffDefinition[] = [
   {
     key: 'lucky_whiskers',
     label: 'Lucky Whiskers',
-    description: '+2 luck.',
+    description: '+2 luck for better fight and crate odds.',
     stackable: true,
     apply: (run) => {
       run.luck += 2;
@@ -80,7 +81,7 @@ export const buffCatalog: BuffDefinition[] = [
   {
     key: 'time_pocket',
     label: 'Time Pocket',
-    description: '+7 seconds.',
+    description: 'Gain up to 7 seconds (90s cap).',
     stackable: true,
     apply: (run) => {
       run.timeLeft = Math.min(90, run.timeLeft + 7);
@@ -98,7 +99,7 @@ export const buffCatalog: BuffDefinition[] = [
   {
     key: 'blood_fangs',
     label: 'Blood Fangs',
-    description: 'Heal 2 after each battle.',
+    description: 'Restore up to 2 HP when you win a fight.',
     stackable: false,
     apply: (run) => {
       run.flags.leech += 1;
@@ -201,6 +202,10 @@ export const locationCatalog: Record<LocationKey, CatalogEntry<LocationKey>> = {
   gauntlet: { key: 'gauntlet', label: 'Blade Gauntlet', kind: 'trap' },
 };
 
+export function isSafeRoom(type: RoomType): boolean {
+  return type === 'merchant' || type === 'rest' || type === 'shrine' || type === 'lore';
+}
+
 export const actionCatalog: Record<ActionId, ActionDefinition> = {
   battle_rush: { id: 'battle_rush', timeCost: 7, kind: 'combat' },
   battle_guard: { id: 'battle_guard', timeCost: 9, kind: 'combat' },
@@ -209,18 +214,18 @@ export const actionCatalog: Record<ActionId, ActionDefinition> = {
   boss_guard: { id: 'boss_guard', timeCost: 10, kind: 'combat' },
   cache_rummage: { id: 'cache_rummage', timeCost: 6, kind: 'loot' },
   cache_smash: { id: 'cache_smash', timeCost: 5, kind: 'loot' },
-  shrine_bless: { id: 'shrine_bless', timeCost: 6, kind: 'ritual' },
-  shrine_pray: { id: 'shrine_pray', timeCost: 7, kind: 'ritual' },
-  merchant_tonic: { id: 'merchant_tonic', timeCost: 4, kind: 'trade' },
-  merchant_blade: { id: 'merchant_blade', timeCost: 5, kind: 'trade' },
-  merchant_leave: { id: 'merchant_leave', timeCost: 3, kind: 'trade' },
-  rest_breathe: { id: 'rest_breathe', timeCost: 6, kind: 'recovery' },
-  rest_scout: { id: 'rest_scout', timeCost: 5, kind: 'recovery' },
+  shrine_bless: { id: 'shrine_bless', timeCost: 0, kind: 'ritual' },
+  shrine_pray: { id: 'shrine_pray', timeCost: 0, kind: 'ritual' },
+  merchant_tonic: { id: 'merchant_tonic', timeCost: 0, kind: 'trade' },
+  merchant_blade: { id: 'merchant_blade', timeCost: 0, kind: 'trade' },
+  merchant_leave: { id: 'merchant_leave', timeCost: 0, kind: 'trade' },
+  rest_breathe: { id: 'rest_breathe', timeCost: 0, kind: 'recovery' },
+  rest_scout: { id: 'rest_scout', timeCost: 0, kind: 'recovery' },
   trap_disarm: { id: 'trap_disarm', timeCost: 6, kind: 'trap' },
   trap_dash: { id: 'trap_dash', timeCost: 4, kind: 'trap' },
   trap_salvage: { id: 'trap_salvage', timeCost: 7, kind: 'trap' },
-  lore_study: { id: 'lore_study', timeCost: 5, kind: 'lore' },
-  lore_pledge: { id: 'lore_pledge', timeCost: 6, kind: 'lore' },
+  lore_study: { id: 'lore_study', timeCost: 0, kind: 'lore' },
+  lore_pledge: { id: 'lore_pledge', timeCost: 0, kind: 'lore' },
   use_tonic: { id: 'use_tonic', timeCost: 0, kind: 'consumable' },
   use_smoke: { id: 'use_smoke', timeCost: 0, kind: 'consumable' },
   idle_whistle: { id: 'idle_whistle', timeCost: 0, kind: 'idle' },

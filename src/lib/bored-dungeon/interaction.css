@@ -1,0 +1,147 @@
+#nyx-targets { position: absolute; inset: 0; pointer-events: none; }
+.nyx-target, .nyx-drag { position: absolute; z-index: 2; pointer-events: auto; border: 0; color: #fff3cc; background: transparent; font: inherit; cursor: pointer; touch-action: manipulation; }
+.nyx-target { display: flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; }
+.nyx-target--primary { left: 56%; top: 27%; width: 32%; height: 50%; }
+.nyx-target--second { left: 12%; top: 40%; width: 28%; height: 18%; }
+.nyx-target--third { left: 39%; top: 58%; width: 20%; height: 17%; }
+.nyx-target__marker { display: grid; place-items: center; width: 34px; height: 34px; flex: none; border: 1px solid #ffe6a2; border-radius: 50%; background: #50351cda; box-shadow: 0 0 15px #ffd879b5; font-size: 19px; }
+.nyx-target__caption { position: absolute; left: 50%; bottom: calc(50% + 24px); transform: translateX(-50%); white-space: nowrap; border-radius: 8px; padding: 4px 7px; color: #fff7dd; background: #291d17ed; font-size: 13px; font-weight: 700; line-height: 1.2; }
+.nyx-target__detail { display: none; position: absolute; z-index: 5; left: 50%; bottom: calc(50% + 52px); transform: translateX(-50%); width: max-content; max-width: 200px; padding: 7px; border-radius: 7px; background: #241912f5; color: #fff7dd; font-size: 13px; line-height: 1.3; }
+.nyx-target:hover .nyx-target__detail, .nyx-target:focus-visible .nyx-target__detail { display: block; }
+.nyx-target:focus-visible, .nyx-drag:focus-visible { outline: 2px solid #fff0b5; outline-offset: 2px; border-radius: 8px; }
+.nyx-target:disabled { opacity: .6; cursor: not-allowed; }
+.nyx-target--utility { left: calc(4% + var(--utility-index) * 29%); bottom: 1%; width: 28%; height: 44px; }
+.nyx-target--utility .nyx-target__marker { width: 30px; height: 30px; }
+.nyx-target--utility .nyx-target__caption { bottom: 32px; }
+.nyx-drag { left: 19%; top: 62%; width: 14%; height: 18%; min-width: 44px; min-height: 44px; color: #ffeeb9; font-size: 25px; text-shadow: 0 0 9px #ffd36b; touch-action: none; }
+.nyx-sparks { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
+.nyx-sparks line { display: none; stroke: #ffe597; stroke-width: 3; stroke-dasharray: 2 9; stroke-linecap: round; filter: drop-shadow(0 0 5px #ffd466); }
+.nyx-sparks line.is-visible { display: block; }
+@media (max-width: 480px) { .nyx-target__caption, .nyx-target__detail { font-size: 12px; } .nyx-target--primary { left: 56%; width: 38%; } }
+@media (prefers-reduced-motion: reduce) { .nyx-target, .nyx-drag { transition: none; animation: none; } }
+/* The scene is inert while Nyx moves or acts. */
+#nyx-targets[inert] { visibility: hidden; }
+.nyx-target__marker svg { width: 23px; height: 23px; }
+.nyx-target__caption, .nyx-target__detail { font-size: 15px; }
+.nyx-belt { position: absolute; z-index: 3; left: 50%; bottom: 1%; transform: translateX(-50%); display: flex; justify-content: center; gap: 4px; max-width: 100%; padding: 3px 6px; border: 1px solid #d5ad6866; border-radius: 12px; background: #291d17db; pointer-events: auto; }
+.nyx-target--utility { position: relative; inset: auto; width: auto; min-width: 72px; height: 44px; gap: 4px; padding: 0 4px; }
+.nyx-target--utility .nyx-target__caption { position: static; transform: none; padding: 0; background: transparent; white-space: normal; font-size: 14px; }
+.nyx-target--utility .nyx-target__detail { bottom: 48px; }
+.nyx-drag-clue { position: absolute; z-index: 2; left: 4%; top: 80%; max-width: 90%; padding: 4px 8px; border-radius: 8px; color: #fff3cc; background: #291d17df; font-size: 15px; pointer-events: none; }
+@media (max-width: 480px) { .nyx-target__caption, .nyx-target__detail { font-size: 15px; } .nyx-target--utility .nyx-target__caption { font-size: 13px; } .nyx-target--utility { min-width: 0; } .nyx-drag-clue { font-size: 13px; top: 78%; } }
+.nyx-target--preview .nyx-target__detail { display: block; }
+#dungeon-root[data-animating] #nyx-targets { visibility: hidden; }
+.nyx-target--utility:first-child .nyx-target__detail { left: 0; transform: none; }
+.nyx-target--utility:last-child .nyx-target__detail { left: auto; right: 0; transform: none; }
+.nyx-target:not(.nyx-target--utility) .nyx-target__caption { width: min(100%, 112px); box-sizing: border-box; white-space: normal; text-align: center; overflow-wrap: anywhere; }
+.nyx-target__detail, .nyx-target:hover .nyx-target__detail, .nyx-target:focus-visible .nyx-target__detail, .nyx-target--preview .nyx-target__detail { display: none; }
+.nyx-preview { display: none; position: absolute; z-index: 4; left: 5%; right: 5%; bottom: 17%; padding: 6px 9px; border-radius: 8px; color: #fff7dd; background: #241912f5; font-size: 15px; line-height: 1.3; text-align: center; pointer-events: none; }
+.nyx-preview.is-visible { display: block; }
+/* Captions may extend beyond the small hit marker, but never split a word. */
+.nyx-target:not(.nyx-target--utility) .nyx-target__caption { width: max-content; min-width: 88px; max-width: 112px; overflow-wrap: normal; word-break: normal; }
+.nyx-target--third .nyx-target__caption { min-width: 88px; }
+/* Position the visible marker above the actor, leaving the full target tappable. */
+@media (min-aspect-ratio: 5/4) {
+  #nyx-targets { container-type: size; }
+  .nyx-target:not(.nyx-target--utility) .nyx-target__marker { position: absolute; top: max(calc(12cqh - var(--target-top)), calc(77cqh - min(50cqh, 32cqw) - 20px - var(--target-top))); }
+  .nyx-target--primary { --target-top: 27cqh; }
+  .nyx-target--second { --target-top: 40cqh; }
+  .nyx-target--third { --target-top: 58cqh; }
+  .nyx-target:not(.nyx-target--utility) .nyx-target__caption { bottom: auto; top: max(calc(4cqh - var(--target-top)), calc(77cqh - min(50cqh, 32cqw) - 48px - var(--target-top))); }
+}
+.nyx-target[aria-disabled="true"] { opacity: .7; cursor: not-allowed; }
+.nyx-target[aria-disabled="true"] .nyx-target__caption { color: #ffd1a5; }
+.nyx-drag-ghost { display: none; position: absolute; z-index: 5; transform: translate(-50%, -50%); pointer-events: none; color: #fff3ad; font-size: 24px; text-shadow: 0 0 8px #ffc35a, 0 0 20px #ff9f3f; }
+.nyx-drag-ghost.is-visible { display: block; }
+.nyx-target--ready .nyx-target__marker { box-shadow: 0 0 0 5px #ffe4a455, 0 0 25px 10px #ffc85dbb; }
+.nyx-target__brief { display: none; font-size: 12px; font-weight: 400; }
+@media (hover: none) and (min-width: 480px) { .nyx-target__brief { display: block; } }
+#nyx-targets:has(.nyx-preview.is-visible) .nyx-drag-clue { visibility: hidden; }
+/* The drag target covers Nyx and his lantern, not the nearby choice markers. */
+#nyx-targets { container-type: size; }
+.nyx-drag { left: calc(26cqw - min(19.5cqh, 12cqw)); top: calc(77cqh - min(39cqh, 24cqw)); width: calc(min(39cqh, 24cqw) * .97); height: min(39cqh, 24cqw); }
+.nyx-target--second { left: 3%; top: 38%; width: 44px; height: 44px; }
+.nyx-target--third { left: 44%; top: 58%; width: 44px; height: 44px; }
+.nyx-target:not(.nyx-target--utility) .nyx-target__caption { max-width: min(150px, 32cqw); }
+@media (min-aspect-ratio: 5/4) {
+  .nyx-target--second { --target-top: 38cqh; }
+}
+.nyx-target--second { left: 0; }
+.nyx-target--second .nyx-target__caption { left: 0; transform: none; }
+.nyx-drag { text-align: right; padding-right: min(12px, 2cqw); }
+/* Alternate choices sit over the illustrated objects on the ground. */
+.nyx-target--second { left: calc(46% - 22px); top: calc(78% - 44px); }
+.nyx-target--third { left: calc(58% - 22px); top: calc(88% - 44px); }
+.nyx-target--second .nyx-target__caption { left: 50%; transform: translateX(-50%); }
+.nyx-target:is([data-choice-id="battle_guard"], [data-choice-id="boss_guard"], [data-choice-id="battle_feint"], [data-choice-id="cache_smash"], [data-choice-id="trap_dash"], [data-choice-id="trap_salvage"]) .nyx-target__marker { background: #50351c55; }
+.nyx-target:is([data-choice-id="battle_guard"], [data-choice-id="boss_guard"], [data-choice-id="battle_feint"], [data-choice-id="cache_smash"], [data-choice-id="trap_dash"], [data-choice-id="trap_salvage"]) .nyx-target__marker svg { visibility: hidden; }
+@media (min-aspect-ratio: 5/4) {
+  .nyx-target--second .nyx-target__marker, .nyx-target--third .nyx-target__marker { position: static; }
+  .nyx-target--second .nyx-target__caption, .nyx-target--third .nyx-target__caption { top: auto; bottom: calc(50% + 24px); }
+}
+/* The enemy itself is the primary target; keep the cue above its face. */
+.nyx-target--primary .nyx-target__marker { visibility: hidden; }
+.nyx-target--primary .nyx-target__caption { bottom: auto; top: max(calc(4cqh - 27cqh), calc(77cqh - min(50cqh, 32cqw) - 38px - 27cqh)); }
+.nyx-target--primary.nyx-target--ready { filter: drop-shadow(0 0 12px #ffd36b); }
+/* Keep explanations above the scene and ground-object labels apart. */
+.nyx-drag-clue, .nyx-preview { top: clamp(80px, 22cqh, 140px); bottom: auto; }
+.nyx-target--third .nyx-target__caption { left: calc(100% + 3px); top: 0; bottom: auto; transform: none; text-align: left; }
+@media (min-aspect-ratio: 5/4) {
+  .nyx-drag-clue, .nyx-preview { top: 4cqh; }
+  .nyx-target--third .nyx-target__caption { top: 0; bottom: auto; }
+}
+.nyx-target--third .nyx-target__caption { min-width: 0; max-width: min(150px, calc(42cqw - 25px)); }
+/* Landscape targets stay attached to their own ground objects. */
+@media (min-aspect-ratio: 5/4) {
+  #nyx-targets .nyx-target--second .nyx-target__marker,
+  #nyx-targets .nyx-target--third .nyx-target__marker { position: static; }
+  #nyx-targets .nyx-target--second .nyx-target__caption { top: auto; bottom: calc(50% + 24px); }
+  #nyx-targets .nyx-target--third .nyx-target__caption { top: 0; bottom: auto; }
+  #nyx-targets .nyx-target--primary .nyx-target__caption { top: max(calc(92px - 27cqh), calc(77cqh - min(50cqh, 32cqw) - 38px - 27cqh)); }
+  #nyx-targets .nyx-drag-clue, #nyx-targets .nyx-preview { top: 92px; z-index: 8; }
+}
+/* Clue and preview occupy a real line in the encounter heading. */
+.nyx-interaction-info { position: relative; z-index: 3; }
+.nyx-interaction-info .nyx-drag-clue, .nyx-interaction-info .nyx-preview { position: static; transform: none; max-width: 62ch; margin-top: .25rem; padding: 3px 6px; font-size: 14px; line-height: 1.3; }
+.nyx-interaction-info .nyx-drag-clue { display: inline-block; }
+.nyx-interaction-info:has(.nyx-preview.is-visible) .nyx-drag-clue { display: none; }
+@media (min-aspect-ratio: 5/4) {
+  #nyx-targets .nyx-target--primary .nyx-target__caption { top: max(calc(var(--nyx-encounter-bottom, 92px) - 27cqh), calc(77cqh - min(50cqh, 32cqw) - 38px - 27cqh)); }
+}
+@media (min-aspect-ratio: 5/4) and (max-height: 520px) {
+  #nyx-targets .nyx-target--third .nyx-target__caption { top: auto; bottom: calc(100% + 2px); }
+  .nyx-interaction-info .nyx-drag-clue, .nyx-interaction-info .nyx-preview { font-size: 12px; line-height: 1.15; }
+}
+/* Match the illustrated actor, with its caption remaining part of the button. */
+#nyx-targets .nyx-target--primary { left: calc(72cqw - min(25cqh, 16cqw)); top: calc(77cqh - min(50cqh, 32cqw)); width: min(50cqh, 32cqw); height: min(50cqh, 32cqw); }
+#nyx-targets .nyx-target--primary .nyx-target__caption { top: max(calc(var(--nyx-encounter-bottom, 0px) - 77cqh + min(50cqh, 32cqw)), -38px); bottom: auto; }
+@media (min-aspect-ratio: 5/4) and (max-height: 520px) {
+  .nyx-belt { left: 1%; transform: none; }
+}
+.nyx-belt:empty { display: none; }
+/* Morrow's two wares are separate objects on the counter. */
+#nyx-targets[data-room="merchant"] .nyx-target--primary,
+#nyx-targets[data-room="merchant"] .nyx-target--second {
+  width: 44px; height: 44px;
+  top: calc(77cqh - .30 * min(50cqh, 32cqw) - .14 * min(50cqh, 32cqw, 125px) - 22px);
+}
+#nyx-targets[data-room="merchant"] .nyx-target--primary { left: calc(72cqw - max(24px, .25 * min(50cqh, 32cqw)) - 22px); }
+#nyx-targets[data-room="merchant"] .nyx-target--second { left: calc(72cqw + max(24px, .25 * min(50cqh, 32cqw)) - 22px); }
+#nyx-targets[data-room="merchant"] .nyx-target--primary .nyx-target__caption { top: auto; bottom: calc(100% + 2px); }
+#nyx-targets[data-room="merchant"] .nyx-target--second .nyx-target__caption { top: calc(100% + 2px); bottom: auto; }
+#nyx-targets[data-room="merchant"] .nyx-target--second .nyx-target__marker { position: static; background: #50351c55; }
+#nyx-targets[data-room="merchant"] .nyx-target--second .nyx-target__marker svg { visibility: hidden; }
+/* The counter artwork supplies its own item glow. */
+#nyx-targets[data-room="merchant"] .nyx-target--second .nyx-target__marker { background: transparent; border-color: transparent; box-shadow: none; }
+#nyx-targets[data-room="merchant"] .nyx-target--second:is(:hover, :focus-visible, .nyx-target--ready) .nyx-target__marker { border-color: #ffe6a2; box-shadow: 0 0 12px #ffd879b5; }
+/* The gauntlet's interactive mechanism spans the pivot and linked brake. */
+#nyx-targets[data-room="trap"] .nyx-target--primary { height: calc(.82 * min(50cqh, 32cqw)); }
+/* On wide screens the heading occupies the left side, leaving space above the owl. */
+@media (min-width: 1024px) {
+  #nyx-targets[data-room="boss"] .nyx-target--primary .nyx-target__caption { top: -54px; }
+}
+/* Put merchant prices below the wares, clear of Morrow's face. */
+#nyx-targets[data-room="merchant"] .nyx-target--primary .nyx-target__caption,
+#nyx-targets[data-room="merchant"] .nyx-target--second .nyx-target__caption { top: calc(100% + 2px); bottom: auto; width: max-content; min-width: 0; max-width: 30cqw; font-size: 13px; white-space: normal; }
+#nyx-targets[data-room="merchant"] .nyx-target--primary .nyx-target__caption { left: auto; right: calc(50% + 3px); transform: none; text-align: right; }
+#nyx-targets[data-room="merchant"] .nyx-target--second .nyx-target__caption { left: 50%; right: auto; transform: translateX(-10%); text-align: left; }

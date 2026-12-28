@@ -1,11 +1,14 @@
 import {
+  actionCatalog,
   buffCatalog,
   collectibleCatalog,
   consumableCatalog,
   debuffCatalog,
+  isSafeRoom,
   locationCatalog,
   metaUpgrades,
 } from './catalog';
+import { previewUpgrade } from './engine';
 import type {
   BoredState,
   BuffKey,
@@ -14,6 +17,7 @@ import type {
   DebuffKey,
   LastRunState,
   LeaderboardEntry,
+  PlayerArchetype,
   RunState,
   UiRefs,
 } from './types';
@@ -22,9 +26,10 @@ export interface RenderGameUiOptions {
   leaderboard?: LeaderboardEntry[];
   leaderboardSource?: string;
   telemetryLines?: string[];
+  onRecapDismiss?: (run: LastRunState) => void;
 }
 
-function readRequiredElement<T extends HTMLElement>(id: string): T {
+export function readRequiredElement<T extends HTMLElement>(id: string): T {
   const element = document.getElementById(id);
   if (!element) {
     throw new Error(`Missing required element: ${id}`);
@@ -76,7 +81,7 @@ export function readUiRefs(): UiRefs {
     leaderboardList: readRequiredElement<HTMLUListElement>('leaderboard-list'),
     leaderboardStatus: readRequiredElement('leaderboard-status'),
     telemetrySummary: readRequiredElement('telemetry-summary'),
-    sidebarPanel: readRequiredElement('sidebar-panel'),
+    sidebarPanel: readRequiredElement<HTMLDialogElement>('sidebar-panel'),
     sidebarToggle: readRequiredElement<HTMLButtonElement>('sidebar-toggle'),
     sidebarClose: readRequiredElement<HTMLButtonElement>('sidebar-close'),
   };
@@ -106,24 +111,39 @@ interface StatSnapshot {
   relic: string;
 }
 
-let prevStats: StatSnapshot | null = null;
+interface RenderCache {
+  prevStats: StatSnapshot | null;
+  roomSignature: string;
+  upgradeSignature: string;
+  logSource: string;
+  logCount: number;
+  displayedRecap: LastRunState | null;
+}
 
-/* ────────────────────────────────────
-   TRANSITION & ANIMATION TRACKING
-   ──────────────────────────────────── */
-
-let lastRoomSig = '';
-let lastLogSource = '';
-let lastLogCount = 0;
+const renderCaches = new WeakMap<UiRefs, RenderCache>();
 
 function roomSignature(state: BoredState): string {
-  if (!state.run) return 'idle';
-  if (state.run.phase === 'buff') {
-    return `buff:${state.run.buffChoices.join(',')}`;
-  }
-  if (state.run.phase === 'transition') return 'transition';
-  if (!state.run.room) return 'empty';
-  return `room:${state.run.room.type}:${state.run.room.title}`;
+  const run = state.run;
+  if (!run) return 'idle';
+  if (run.phase === 'buff') return `buff:${run.buffChoices.join(',')}`;
+  if (run.phase === 'transition') return 'transition';
+  if (!run.room) return 'empty';
+  const unavailableMoves = run.room.options
+    .filter(({ id }) => actionCatalog[id].timeCost > run.timeLeft)
+    .map(({ id }) => id);
+  return [
+    'room',
+    run.room.type,
+    run.room.title,
+    run.gold,
+    run.hp,
+    run.consumables.tonic,
+    run.consumables.smoke_bomb,
+    run.flags.smokeShield,
+    run.whistled,
+    run.guardianOpening,
+    ...unavailableMoves,
+  ].join(':');
 }
 
 function logSourceKey(state: BoredState): string {
@@ -185,7 +205,8 @@ function createChoiceButton(
   description: string,
   dataset: Record<string, string>,
   index: number,
-  colorClass: string
+  colorClass: string,
+  cost?: string
 ): HTMLButtonElement {
   const button = document.createElement('button');
   button.type = 'button';
@@ -207,6 +228,12 @@ function createChoiceButton(
   kbd.textContent = KEYBOARD_LABELS[index] || String(index + 1);
 
   top.appendChild(title);
+  if (cost !== undefined) {
+    const costLabel = document.createElement('span');
+    costLabel.className = 'dungeon-choice__cost';
+    costLabel.textContent = cost;
+    top.appendChild(costLabel);
+  }
   top.appendChild(kbd);
 
   const desc = document.createElement('p');
@@ -296,21 +323,22 @@ function refreshInventory(state: BoredState, els: UiRefs): void {
   setInventoryList<DebuffKey>(els.inventoryDebuffs, debuffs, 'No active debuffs', debuffCatalog);
 }
 
-function refreshRunStats(state: BoredState, els: UiRefs): void {
+function refreshRunStats(state: BoredState, els: UiRefs, cache: RenderCache): void {
   const barTimeFill = document.getElementById('bar-time-fill');
   const barHpFill = document.getElementById('bar-hp-fill');
 
-  els.statGoal.textContent = 'Depth 9';
+  els.statGoal.textContent = 'Floor 9';
 
   if (!state.run) {
     els.statTime.textContent = '60.0';
-    els.statDepth.textContent = '0';
+    els.statDepth.textContent = '1';
     els.statHp.textContent = '0';
     els.statAtk.textContent = '0';
     els.statGuard.textContent = '0';
     els.statLuck.textContent = '0';
     els.statGold.textContent = '0';
-    els.statRelic.textContent = state.lastRun?.victory ? 'Secured (last run)' : 'Missing';
+    els.statRelic.textContent =
+      state.lastRun?.reason === 'relic secured' ? 'Secured (last run)' : 'Missing';
 
     if (barTimeFill) {
       barTimeFill.style.width = '100%';
@@ -321,12 +349,12 @@ function refreshRunStats(state: BoredState, els: UiRefs): void {
       barHpFill.style.width = '100%';
       barHpFill.removeAttribute('data-low');
     }
-    prevStats = null;
+    cache.prevStats = null;
     return;
   }
 
   const newStats: StatSnapshot = {
-    depth: state.run.depth.toString(),
+    depth: state.run.floor.toString(),
     atk: state.run.attack.toString(),
     guard: state.run.guard.toString(),
     luck: state.run.luck.toString(),
@@ -377,25 +405,19 @@ function refreshRunStats(state: BoredState, els: UiRefs): void {
   statEntries.forEach(([key, el]) => {
     const newVal = newStats[key];
     el.textContent = newVal;
-    if (prevStats && prevStats[key] !== newVal) {
+    if (cache.prevStats && cache.prevStats[key] !== newVal) {
       flashChip(el);
     }
   });
 
-  prevStats = newStats;
+  cache.prevStats = newStats;
 }
 
 function refreshQuestBrief(state: BoredState, els: UiRefs): void {
   if (!state.run) {
     setTextAnimated(els.questRole, 'You are Nyx, the Lantern Courier.');
-    setTextAnimated(
-      els.questMotivation,
-      'Motivation: steal the Dawn Relic' + ' and prove this run still matters.'
-    );
-    setTextAnimated(
-      els.questObjective,
-      'Objective: descend to floor 9,' + ' secure the relic, and bank shards.'
-    );
+    setTextAnimated(els.questMotivation, 'Dawn is missing, and Nyx has a letter to deliver.');
+    setTextAnimated(els.questObjective, 'Reach floor 9 and recover the Dawn Relic.');
     return;
   }
 
@@ -405,23 +427,24 @@ function refreshQuestBrief(state: BoredState, els: UiRefs): void {
 
   setTextAnimated(
     els.questRole,
-    `${state.meta.alias} · Floor ${state.run.floor}` +
-      ` · ${currentLocation}` +
-      ` · ${state.run.archetype}`
+    `${state.meta.alias} · Floor ${state.run.floor} · ${currentLocation}`
   );
   els.questMotivation.textContent = '';
 
   if (state.run.phase === 'buff') {
-    setTextAnimated(els.questObjective, 'Draft one relic buff to reinforce your archetype.');
+    setTextAnimated(els.questObjective, 'Choose a gift for the journey.');
     return;
   }
 
   if (state.run.phase === 'transition') {
-    setTextAnimated(els.questObjective, 'Transitioning to next room...');
+    setTextAnimated(els.questObjective, 'Choose where Nyx goes next.');
     return;
   }
 
-  setTextAnimated(els.questObjective, 'Pick an action. Every action costs the seconds shown.');
+  setTextAnimated(
+    els.questObjective,
+    'Only actions spend time. Take your time choosing. Each action costs the seconds shown.'
+  );
 }
 
 function refreshSummary(state: BoredState, els: UiRefs): void {
@@ -462,10 +485,7 @@ function refreshSummary(state: BoredState, els: UiRefs): void {
   }
 
   if (!state.lastRun) {
-    setTextAnimated(
-      els.runSummary,
-      'No run yet. Spend shards on upgrades,' + ' pick your line, then start a run.'
-    );
+    setTextAnimated(els.runSummary, 'No journey yet. Start when Nyx is ready.');
     return;
   }
 
@@ -473,49 +493,55 @@ function refreshSummary(state: BoredState, els: UiRefs): void {
   setTextAnimated(
     els.runSummary,
     `${status}: depth ${state.lastRun.depth},` +
-      ` earned ${state.lastRun.shardsEarned} shards,` +
-      ` ${state.lastRun.timeLeft.toFixed(1)}s left,` +
-      ` seed ${state.lastRun.seed}.`
+      ` earned ${state.lastRun.shardsEarned} ${state.lastRun.shardsEarned === 1 ? 'shard' : 'shards'},` +
+      ` ${state.lastRun.timeLeft.toFixed(1)}s left.`
   );
 }
 
 function intentLabel(intent: string): string {
-  if (intent === 'fast') return 'Fast strike';
-  if (intent === 'heavy') return 'Heavy hit';
-  if (intent === 'debuff') return 'Debuff pressure';
+  if (intent === 'fast') return 'Fast strike · harder to beat, +1 damage on hit';
+  if (intent === 'heavy') return 'Heavy hit · +3 damage on hit';
+  if (intent === 'debuff') return 'Dirty trick · greater chance to rattle Nyx';
   return '';
 }
 
-function refreshRoom(state: BoredState, els: UiRefs): void {
-  const sig = roomSignature(state);
-  const sigChanged = sig !== lastRoomSig;
+function refreshRoom(state: BoredState, els: UiRefs, cache: RenderCache): void {
+  const immersiveRoom =
+    state.run?.phase === 'room' && Boolean(els.choiceList.closest('[data-immersive]'));
+  const sig = immersiveRoom ? 'immersive-room' : roomSignature(state);
+  const sigChanged = sig !== cache.roomSignature;
+  cache.roomSignature = sig;
 
   // Default: hide transition art
   els.transitionAscii.classList.add('hidden');
   els.transitionAscii.textContent = '';
 
   if (!state.run) {
-    setTextAnimated(els.roomTitle, 'Ready for a run');
+    setTextAnimated(els.roomTitle, 'Another letter waits');
     setTextAnimated(
       els.roomDescription,
-      'Press start to enter the dungeon.' +
-        ' Reach depth 9 and secure the relic' +
-        ' before time is spent.'
+      'Spend shards in your satchel or light the lantern for another delivery.'
     );
     els.roomIntent.textContent = '';
     els.roomMission.textContent = '';
     els.roomRisk.textContent = '';
     if (sigChanged) {
       clearChildren(els.choiceList);
-      lastRoomSig = sig;
     }
     return;
   }
 
   if (state.run.phase === 'buff') {
-    setTextAnimated(els.roomTitle, 'Relic Draft');
-    setTextAnimated(els.roomDescription, 'Choose 1 buff for this run.');
-    setTextAnimated(els.roomMission, 'Reinforce your archetype for the next floors.');
+    setTextAnimated(els.roomTitle, 'A gift for Nyx');
+    setTextAnimated(
+      els.roomDescription,
+      state.run.floor === 3
+        ? 'The letter is safe, but dawn is still missing. Choose a gift for the journey.'
+        : state.run.floor === 6
+          ? 'Nyx carries the letter deeper, closer to the missing dawn. Choose a gift for the journey.'
+          : 'Choose one gift for this journey.'
+    );
+    setTextAnimated(els.roomMission, 'This gift lasts for the journey.');
     els.roomIntent.textContent = '';
     els.roomRisk.textContent = '';
 
@@ -535,7 +561,6 @@ function refreshRoom(state: BoredState, els: UiRefs): void {
         btn.style.animationDelay = `${index * 0.06}s`;
         els.choiceList.appendChild(btn);
       });
-      lastRoomSig = sig;
     }
     return;
   }
@@ -553,11 +578,8 @@ function refreshRoom(state: BoredState, els: UiRefs): void {
     ] as const;
 
     const frame = frames[state.run.transitionFrame % frames.length];
-    setTextAnimated(els.roomTitle, 'Crossing the dungeon');
-    setTextAnimated(
-      els.roomDescription,
-      'You push through the corridor' + ' toward the next encounter.'
-    );
+    setTextAnimated(els.roomTitle, 'Choose a destination');
+    setTextAnimated(els.roomDescription, 'Where should Nyx go next?');
     els.roomIntent.textContent = '';
     els.roomMission.textContent = '';
     els.roomRisk.textContent = '';
@@ -566,7 +588,6 @@ function refreshRoom(state: BoredState, els: UiRefs): void {
 
     if (sigChanged) {
       clearChildren(els.choiceList);
-      lastRoomSig = sig;
     }
     return;
   }
@@ -579,32 +600,99 @@ function refreshRoom(state: BoredState, els: UiRefs): void {
     els.roomRisk.textContent = '';
     if (sigChanged) {
       clearChildren(els.choiceList);
-      lastRoomSig = sig;
     }
     return;
   }
 
+  const guardianExposed = state.run.room.type === 'boss' && state.run.guardianOpening === true;
+  const safeStop =
+    isSafeRoom(state.run.room.type) &&
+    state.run.room.options.length > 0 &&
+    state.run.room.options.every(({ id }) => actionCatalog[id].timeCost === 0);
+  els.roomIntent.toggleAttribute('data-opening', guardianExposed);
+  els.roomIntent.toggleAttribute('data-safe-stop', safeStop);
   setTextAnimated(els.roomTitle, state.run.room.title);
-  setTextAnimated(els.roomDescription, state.run.room.description);
-  setTextAnimated(els.roomIntent, intentLabel(state.run.room.intent));
+  setTextAnimated(
+    els.roomDescription,
+    state.run.room.type === 'merchant'
+      ? `${state.run.room.description} You have ${state.run.gold} gold.`
+      : state.run.room.description
+  );
+  const strikeCost = actionCatalog.boss_strike.timeCost;
+  const openingCue =
+    state.run.timeLeft < strikeCost
+      ? `Exposed gear · Strike needs ${strikeCost}s`
+      : 'Exposed gear · Strike now';
+  const warning = state.run.room.tags.includes('combat') ? intentLabel(state.run.room.intent) : '';
+  setTextAnimated(
+    els.roomIntent,
+    guardianExposed ? openingCue : safeStop ? 'Safe stop · 0s per action' : warning
+  );
   setTextAnimated(els.roomMission, state.run.room.mission);
   setTextAnimated(els.roomRisk, state.run.room.risk);
 
-  if (sigChanged) {
-    clearChildren(els.choiceList);
-    state.run.room.options.forEach((option, index) => {
+  if (sigChanged) clearChildren(els.choiceList);
+
+  if (sigChanged && !immersiveRoom) {
+    const gold = state.run.gold;
+    const run = state.run;
+    const room = state.run.room;
+    const options = room.options.filter(
+      (option) =>
+        option.id !== 'use_tonic' && option.id !== 'use_smoke' && option.id !== 'idle_whistle'
+    );
+    if (run.consumables.tonic > 0 && run.hp < run.maxHp) {
+      options.push({
+        id: 'use_tonic',
+        label: 'Use tonic',
+        description: `Restore up to 10 HP (${run.consumables.tonic} left).`,
+      });
+    }
+    if (
+      run.consumables.smoke_bomb > 0 &&
+      run.flags.smokeShield === 0 &&
+      ['battle', 'boss', 'mimic', 'trap'].includes(room.type)
+    ) {
+      options.push({
+        id: 'use_smoke',
+        label: 'Throw smoke bomb',
+        description: `Avoid the next hit (${run.consumables.smoke_bomb} left).`,
+      });
+    }
+    const whistle = room.options.find((option) => option.id === 'idle_whistle');
+    if (whistle && !run.whistled) options.push(whistle);
+    options.forEach((option, index) => {
+      const price = option.id === 'merchant_tonic' ? 6 : option.id === 'merchant_blade' ? 8 : 0;
+      const timeCost = actionCatalog[option.id].timeCost;
+      const unaffordable = price > gold;
+      const label = option.label.replace(/ \(\d+ gold\)$/, '');
+      let description = option.description.replace(/ (?:Costs \d+s\.|No time cost\.)$/, '');
+      if (option.id === 'battle_guard')
+        description = 'Weaker hit. Take up to 3 less damage if it fails.';
+      if (option.id === 'boss_guard') {
+        description = run.guardianOpening
+          ? 'Take up to 3 less damage. Guard cannot finish the fight.'
+          : 'Take up to 3 less damage and expose the gear if Nyx survives with time left.';
+      }
+      if (option.id === 'boss_strike' && run.guardianOpening)
+        description = 'Strike the exposed gear to secure the relic.';
+      if (option.id === 'idle_whistle') description = 'You might find a shard. Once per room.';
+      if (unaffordable) description = `${description} You need ${price - gold} more gold.`;
+      if (timeCost > run.timeLeft)
+        description = 'Not enough time. Choosing this move ends the run.';
       const btn = createChoiceButton(
-        option.label,
-        option.description,
+        label,
+        description,
         { choiceId: option.id },
         index,
-        choiceColorClass(option.id)
+        choiceColorClass(option.id),
+        price ? `${price} gold` : `${timeCost}s`
       );
+      btn.disabled = unaffordable;
       btn.classList.add('dungeon-choice--enter');
       btn.style.animationDelay = `${index * 0.06}s`;
       els.choiceList.appendChild(btn);
     });
-    lastRoomSig = sig;
   }
 }
 
@@ -641,21 +729,21 @@ function createLogItem(line: string, index: number, isNewest: boolean): HTMLLIEl
   return item;
 }
 
-function refreshLog(state: BoredState, els: UiRefs): void {
+function refreshLog(state: BoredState, els: UiRefs, cache: RenderCache): void {
   const lines = state.run?.log || state.lastRun?.log || [];
   const sourceKey = logSourceKey(state);
-  const sourceChanged = sourceKey !== lastLogSource;
+  const sourceChanged = sourceKey !== cache.logSource;
 
   // Source changed (new run / run ended) → full rebuild
   if (sourceChanged) {
-    lastLogSource = sourceKey;
-    lastLogCount = 0;
+    cache.logSource = sourceKey;
+    cache.logCount = 0;
     clearChildren(els.eventLog);
   }
 
   // Log was truncated (engine caps at 80) → full rebuild
-  if (lines.length < lastLogCount) {
-    lastLogCount = 0;
+  if (lines.length < cache.logCount) {
+    cache.logCount = 0;
     clearChildren(els.eventLog);
   }
 
@@ -667,17 +755,17 @@ function refreshLog(state: BoredState, els: UiRefs): void {
       empty.className = 'dungeon-empty-text';
       els.eventLog.appendChild(empty);
     }
-    lastLogCount = 0;
+    cache.logCount = 0;
     return;
   }
 
   // Clear placeholder when first real entries arrive
-  if (lastLogCount === 0 && els.eventLog.childElementCount > 0) {
+  if (cache.logCount === 0 && els.eventLog.childElementCount > 0) {
     clearChildren(els.eventLog);
   }
 
   // Remove newest-highlight from previous tail entry
-  if (lastLogCount > 0) {
+  if (cache.logCount > 0) {
     const prev = els.eventLog.lastElementChild;
     if (prev instanceof HTMLElement) {
       prev.classList.remove('dungeon-log-entry--newest');
@@ -685,8 +773,8 @@ function refreshLog(state: BoredState, els: UiRefs): void {
   }
 
   // Append only new entries
-  const isIncremental = lastLogCount > 0;
-  for (let i = lastLogCount; i < lines.length; i++) {
+  const isIncremental = cache.logCount > 0;
+  for (let i = cache.logCount; i < lines.length; i++) {
     const isLast = i === lines.length - 1;
     const item = createLogItem(lines[i], i, isLast);
 
@@ -704,52 +792,88 @@ function refreshLog(state: BoredState, els: UiRefs): void {
     els.eventLog.appendChild(item);
   }
 
-  lastLogCount = lines.length;
+  cache.logCount = lines.length;
   els.eventLogViewport.scrollTop = els.eventLogViewport.scrollHeight;
 }
 
-function refreshRecap(state: BoredState, els: UiRefs): void {
-  if (state.run || !state.lastRun) {
+function refreshRecap(
+  state: BoredState,
+  els: UiRefs,
+  cache: RenderCache,
+  onDismiss?: (run: LastRunState) => void
+): void {
+  const recap = state.lastRun;
+  if (state.run || !recap || recap.recapDismissed) {
+    cache.displayedRecap = null;
     els.recapPanel.classList.add('hidden');
     clearChildren(els.recapList);
     return;
   }
 
+  if (cache.displayedRecap === state.lastRun) return;
+  cache.displayedRecap = state.lastRun;
+  const satchel = document.getElementById('sidebar-panel');
+  if (satchel instanceof HTMLDialogElement && satchel.open) satchel.close();
   els.recapPanel.classList.remove('hidden');
-  const outcome = state.lastRun.victory ? 'Victory' : 'Defeat';
-  els.recapTitle.textContent = `${outcome} · ${state.lastRun.archetype} · +${state.lastRun.shardsEarned} shards`;
+  const secured = recap.reason === 'relic secured';
+  els.recapPanel.dataset.victory = String(secured);
+  els.recapTitle.textContent = secured ? 'Dawn delivered' : 'Back at the post';
   clearChildren(els.recapList);
 
-  state.lastRun.highlights.forEach((line) => {
+  const encouragement =
+    recap.reason === 'time expired'
+      ? 'The lantern went out before Nyx could finish the delivery.'
+      : recap.reason === 'repelled by the guardian'
+        ? 'The Guardian held the vault. The letter can wait for the next delivery.'
+        : recap.reason === 'defeated'
+          ? 'Nyx needs a rest after that fight. The post will keep the letter safe.'
+          : 'Nyx brought the letter back safely. He can try again when he’s ready.';
+  const story = document.createElement('li');
+  story.className = 'dungeon-recap-story';
+  story.textContent = secured
+    ? 'The vault opened and dawn returned to the city. Nyx can finish his rounds.'
+    : encouragement;
+  els.recapList.appendChild(story);
+
+  const buffs = (Object.entries(recap.buffs) as [BuffKey, number][])
+    .map(([key, count]) => {
+      const buff = buffCatalog.find((entry) => entry.key === key);
+      return buff ? `${buff.label}${count > 1 ? ` ×${count}` : ''}` : null;
+    })
+    .filter((name): name is string => Boolean(name));
+  const seconds = Number(recap.timeLeft.toFixed(1));
+  const receipt = [
+    { label: 'Lantern time left', value: `${seconds}s` },
+    { label: 'Shards saved', value: `+${recap.shardsEarned}` },
+    ...(!secured ? [{ label: 'Floor reached', value: String(recap.floor) }] : []),
+    { label: 'Gifts gathered', value: buffs.length ? buffs.join(' · ') : 'None', wide: true },
+  ];
+  receipt.forEach(({ label, value, wide }) => {
     const item = document.createElement('li');
     item.className = 'dungeon-recap-item';
-    item.textContent = line;
+    if (wide) item.classList.add('dungeon-recap-item--wide');
+    const caption = document.createElement('span');
+    caption.textContent = label;
+    const entry = document.createElement('strong');
+    entry.textContent = value;
+    item.append(caption, entry);
     els.recapList.appendChild(item);
   });
 
-  // Wire up dismiss button
-  const dismissBtn = els.recapPanel.querySelector('.dungeon-recap-overlay__dismiss');
+  const dismissBtn = els.recapPanel.querySelector<HTMLButtonElement>(
+    '.dungeon-recap-overlay__dismiss'
+  );
+  const dismiss = () => {
+    if (els.recapPanel.classList.contains('hidden')) return;
+    els.recapPanel.classList.add('hidden');
+    onDismiss?.(recap);
+  };
   if (dismissBtn) {
-    dismissBtn.addEventListener(
-      'click',
-      () => {
-        els.recapPanel.classList.add('hidden');
-      },
-      { once: true }
-    );
+    dismissBtn.onclick = dismiss;
+    dismissBtn.focus();
   }
-
-  // Also dismiss on backdrop click
-  const backdrop = els.recapPanel.querySelector('.dungeon-recap-overlay__backdrop');
-  if (backdrop) {
-    backdrop.addEventListener(
-      'click',
-      () => {
-        els.recapPanel.classList.add('hidden');
-      },
-      { once: true }
-    );
-  }
+  const backdrop = els.recapPanel.querySelector<HTMLElement>('.dungeon-recap-overlay__backdrop');
+  if (backdrop) backdrop.onclick = dismiss;
 }
 
 function refreshControlState(state: BoredState, els: UiRefs): void {
@@ -769,37 +893,122 @@ function refreshControlState(state: BoredState, els: UiRefs): void {
   }
 }
 
-function refreshUpgrades(state: BoredState, els: UiRefs): void {
+const kitNames: Record<PlayerArchetype, string> = {
+  balanced: 'Balanced',
+  bulwark: 'Bulwark',
+  blitz: 'Blitz',
+  scavenger: 'Scavenger',
+};
+
+const kitEffects: Record<PlayerArchetype, string> = {
+  balanced: 'Starts with an extra tonic. No gift preference.',
+  bulwark: 'More starting HP and guard, less luck. Favors protective gifts.',
+  blitz: 'More starting attack and time, less HP. Favors offensive gifts.',
+  scavenger: 'More starting gold and luck, plus gold per room. Favors loot and luck gifts.',
+};
+
+function refreshConditionKit(run: RunState | null, els: UiRefs): void {
+  const section = els.statAtk.closest('.satchel-condition');
+  if (!section) return;
+  let kit = section.querySelector<HTMLElement>('.satchel-condition__kit');
+  if (!run) {
+    kit?.remove();
+    return;
+  }
+  if (!kit) {
+    kit = document.createElement('p');
+    kit.className = 'satchel-condition__kit';
+    section.append(kit);
+  }
+  const description = `${kitNames[run.archetype]} kit. ${kitEffects[run.archetype]}`;
+  if (kit.textContent !== description) kit.textContent = description;
+}
+
+const kitStats = [
+  ['maxHp', 'HP'],
+  ['attack', 'attack'],
+  ['guard', 'guard'],
+  ['luck', 'luck'],
+  ['gold', 'starting gold'],
+  ['tonics', 'starting tonic'],
+  ['timeLeft', 'seconds'],
+  ['roomGoldBonus', 'gold per room'],
+] as const;
+
+function refreshUpgrades(state: BoredState, els: UiRefs, cache: RenderCache): void {
+  const shards = state.meta.shards;
+  const running = Boolean(state.run);
+  const levels = metaUpgrades.map((upgrade) => state.meta.upgrades[upgrade.key] || 0);
+  const signature = `${running}:${shards}:${levels.join(',')}`;
+  if (cache.upgradeSignature === signature) return;
+  cache.upgradeSignature = signature;
+
+  const focusedKey =
+    els.upgradeList.querySelector<HTMLButtonElement>('button:focus')?.dataset.upgradeKey;
   clearChildren(els.upgradeList);
 
-  metaUpgrades.forEach((upgrade) => {
-    const level = state.meta.upgrades[upgrade.key] || 0;
+  metaUpgrades.forEach((upgrade, index) => {
+    const level = levels[index];
     const cost = upgrade.cost(level);
-    const canBuy = state.meta.shards >= cost;
+    const missing = cost - shards;
+    const lockedReason = running
+      ? 'Available between deliveries'
+      : missing > 0
+        ? `Need ${missing} more ${missing === 1 ? 'shard' : 'shards'}`
+        : '';
 
-    const row = document.createElement('div');
-    row.className = 'dungeon-upgrade-row';
+    const item = document.createElement('button');
+    item.type = 'button';
+    item.className = 'satchel-upgrade';
+    item.dataset.upgradeKey = upgrade.key;
+    if (lockedReason) {
+      item.setAttribute('aria-disabled', 'true');
+      item.addEventListener('click', (event) => {
+        event.preventDefault();
+        event.stopPropagation();
+      });
+    }
 
-    const title = document.createElement('p');
-    title.className = 'dungeon-upgrade-row__title';
-    title.textContent = `${upgrade.label} · L${level}`;
+    const title = document.createElement('span');
+    title.className = 'satchel-upgrade__title';
+    title.textContent = level > 0 ? `${upgrade.label} · Rank ${level}` : upgrade.label;
 
-    const desc = document.createElement('p');
-    desc.className = 'dungeon-upgrade-row__desc';
-    desc.textContent = upgrade.description;
+    const price = document.createElement('span');
+    price.className = 'satchel-upgrade__price';
+    price.textContent = `${lockedReason ? '' : 'Buy for '}${cost} shards`;
 
-    const buy = document.createElement('button');
-    buy.type = 'button';
-    buy.className = 'dungeon-btn dungeon-btn--ghost dungeon-btn--sm';
-    buy.style.marginTop = '0.375rem';
-    buy.textContent = `Buy (${cost} shards)`;
-    buy.dataset.upgradeKey = upgrade.key;
-    buy.disabled = !canBuy || Boolean(state.run);
+    const { before, after } = previewUpgrade(state.meta.upgrades, upgrade.key);
+    const kit = document.createElement('span');
+    kit.className = 'satchel-upgrade__kit';
+    kit.textContent = `Kit: ${kitNames[after.archetype]}`;
+    if (before.archetype !== after.archetype) {
+      const affinity = after.giftAffinity.length
+        ? `Favors ${after.giftAffinity.slice(0, 2).join(' and ')}`
+        : 'No gift preference';
+      kit.textContent = `${kitNames[before.archetype]} → ${kitNames[after.archetype]} · ${affinity}`;
+    }
 
-    row.appendChild(title);
-    row.appendChild(desc);
-    row.appendChild(buy);
-    els.upgradeList.appendChild(row);
+    const effect = document.createElement('span');
+    effect.className = 'satchel-upgrade__effect';
+    for (const [stat, name] of kitStats) {
+      const delta = after[stat] - before[stat];
+      if (!delta) continue;
+      const change = document.createElement('span');
+      change.dataset.direction = delta > 0 ? 'gain' : 'loss';
+      const plural = stat === 'tonics' && Math.abs(delta) !== 1 ? 's' : '';
+      change.textContent = `${delta > 0 ? '+' : '−'}${Math.abs(delta)} ${name}${plural}`;
+      effect.append(change);
+    }
+
+    item.append(title, price, kit, effect);
+    if (lockedReason) {
+      const reason = document.createElement('span');
+      reason.className = 'satchel-upgrade__reason';
+      reason.textContent = lockedReason;
+      item.append(reason);
+    }
+    els.upgradeList.append(item);
+    if (focusedKey === upgrade.key) item.focus({ preventScroll: true });
   });
 }
 
@@ -864,20 +1073,71 @@ export function renderGameUi(
   els: UiRefs,
   options: RenderGameUiOptions = {}
 ): void {
+  let cache = renderCaches.get(els);
+  if (!cache) {
+    cache = {
+      prevStats: null,
+      roomSignature: '',
+      upgradeSignature: '',
+      logSource: '',
+      logCount: 0,
+      displayedRecap: null,
+    };
+    renderCaches.set(els, cache);
+  }
+
   const leaderboard = options.leaderboard || [];
   const leaderboardSource = options.leaderboardSource || 'Local IndexedDB';
   const telemetryLines = options.telemetryLines || ['Runs 0 · Win 0% · Avg time left 0.0s'];
 
   refreshMeta(state, els);
   refreshInventory(state, els);
-  refreshRunStats(state, els);
+  refreshRunStats(state, els, cache);
+  refreshConditionKit(state.run, els);
   refreshQuestBrief(state, els);
   refreshSummary(state, els);
-  refreshRoom(state, els);
-  refreshRecap(state, els);
-  refreshLog(state, els);
+  refreshRoom(state, els, cache);
+  const debuffEffects = document.getElementById('decision-debuffs');
+  const latestOutcome = document.getElementById('latest-outcome');
+  if (debuffEffects) {
+    const effects: string[] = [];
+    if (state.run?.debuffs.rattled) effects.push('Rattled · +1 damage taken');
+    if (state.run?.debuffs.cursed) effects.push('Cursed Mark · −1 combat attack');
+    const status = effects.join(' / ');
+    if (debuffEffects.textContent !== status) debuffEffects.textContent = status;
+    if (latestOutcome && debuffEffects.nextElementSibling === latestOutcome) {
+      debuffEffects.before(latestOutcome);
+    }
+  }
+  if (latestOutcome) {
+    const run = state.run?.phase === 'room' ? state.run : null;
+    const reversed = [...(run?.log ?? [])].reverse();
+    const entry = reversed.findIndex((line) => line.startsWith('[Encounter] Location:'));
+    const decision = reversed.findIndex((line) => line.startsWith('[Decision]'));
+    const hasCurrentDecision = decision >= 0 && (entry < 0 || decision < entry);
+    const guardianSummary =
+      hasCurrentDecision && run?.room?.type === 'boss' ? run.lastActionSummary : undefined;
+    const outcome = hasCurrentDecision
+      ? reversed
+          .slice(0, decision)
+          .find((line) => line.startsWith('[Outcome]') && line !== '[Outcome] Encounter resolved.')
+      : undefined;
+    const feedback = guardianSummary
+      ? guardianSummary
+          .split(' · ')
+          .filter(
+            (part) =>
+              !(run?.debuffs.rattled && part === 'Rattled') &&
+              !(run?.debuffs.cursed && part === 'Cursed Mark')
+          )
+          .join(' · ')
+      : (outcome?.slice('[Outcome]'.length).trim() ?? '');
+    if (latestOutcome.textContent !== feedback) latestOutcome.textContent = feedback;
+  }
+  refreshRecap(state, els, cache, options.onRecapDismiss);
+  refreshLog(state, els, cache);
   refreshControlState(state, els);
-  refreshUpgrades(state, els);
+  refreshUpgrades(state, els, cache);
   refreshLeaderboard(els, leaderboard, leaderboardSource);
   refreshTelemetry(els, telemetryLines);
 }
@@ -901,45 +1161,29 @@ export interface SidebarController {
 }
 
 export function createSidebarController(els: UiRefs): SidebarController {
-  let sidebarOpen = false;
-
-  const isDesktopViewport = (): boolean => window.matchMedia('(min-width: 1024px)').matches;
-
   const applyVisibility = (): void => {
-    if (isDesktopViewport()) {
-      els.sidebarPanel.classList.remove('hidden');
-      return;
-    }
-
-    if (sidebarOpen) {
-      els.sidebarPanel.classList.remove('hidden');
-    } else {
-      els.sidebarPanel.classList.add('hidden');
-    }
-
-    els.sidebarToggle.textContent = sidebarOpen ? 'Hide loadout' : 'Loadout & Upgrades';
-  };
-
-  const closeOnMobile = (): void => {
-    if (isDesktopViewport()) return;
-    sidebarOpen = false;
-    applyVisibility();
-  };
-
-  const toggle = (): void => {
-    sidebarOpen = !sidebarOpen;
-    applyVisibility();
+    els.sidebarToggle.setAttribute('aria-expanded', String(els.sidebarPanel.open));
   };
 
   const close = (): void => {
-    sidebarOpen = false;
+    els.sidebarPanel.close();
     applyVisibility();
   };
 
-  return {
-    applyVisibility,
-    closeOnMobile,
-    toggle,
-    close,
+  const closeOnMobile = (): void => {
+    if (!window.matchMedia('(min-width: 1024px)').matches) close();
   };
+
+  const toggle = (): void => {
+    if (els.sidebarPanel.open) {
+      close();
+      return;
+    }
+    els.sidebarPanel.showModal();
+    applyVisibility();
+  };
+
+  els.sidebarPanel.addEventListener('close', applyVisibility);
+
+  return { applyVisibility, closeOnMobile, toggle, close };
 }

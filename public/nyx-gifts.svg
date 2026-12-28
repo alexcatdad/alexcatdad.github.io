@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="320" viewBox="0 0 640 320">
+  <defs>
+    <linearGradient id="steel" x2=".8" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#f0fcff"/><stop offset=".37" stop-color="#8baec1"/><stop offset=".69" stop-color="#344b68"/><stop offset="1" stop-color="#dcf7ff"/></linearGradient>
+    <linearGradient id="gold" x2=".8" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#fff5b9"/><stop offset=".35" stop-color="#ffce6c"/><stop offset=".7" stop-color="#a66036"/><stop offset="1" stop-color="#f3cb69"/></linearGradient>
+    <linearGradient id="ivory" x2=".8" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#fffbdb"/><stop offset=".55" stop-color="#efd6af"/><stop offset="1" stop-color="#9f724e"/></linearGradient>
+    <linearGradient id="blood" x2=".85" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#ffd9bc"/><stop offset=".5" stop-color="#f56d6e"/><stop offset="1" stop-color="#650e32"/></linearGradient>
+    <linearGradient id="leather" x2=".8" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#db9f5d"/><stop offset=".5" stop-color="#754f42"/><stop offset="1" stop-color="#3b2b35"/></linearGradient>
+  </defs>
+
+  <g stroke-linejoin="round" stroke-linecap="round">
+    <g stroke="#c1d9e8" stroke-width="2">
+      <path d="M80 20 94 32 107 34 114 50 131 55 124 72 133 92 116 96 111 120 92 112 80 136 68 112 49 120 44 96 27 92 36 72 29 55 46 50 53 34 66 32Z" fill="url(#steel)"/>
+      <path d="M80 27 80 121M52 48l18 13-27 4 24 11-27 12 27 1-13 22m54-63L90 61l27 4-24 11 27 12-27 1 13 22" fill="none" stroke="#33465d" stroke-width="2.5"/>
+      <path d="m80 48 13 13-13 27-13-27Z" fill="url(#gold)" stroke="#ffedb5"/>
+    </g>
+
+    <g transform="translate(160)" fill="url(#steel)" stroke="#e0f7ff" stroke-width="1.8">
+      <path d="M35 116c7-41 24-79 62-93-24 22-29 40-28 61-5 15-15 26-34 32Z"/>
+      <path d="M61 131c8-47 32-89 66-102-19 20-29 45-29 66-6 15-20 29-37 36Z"/>
+      <path d="M94 132c9-29 28-57 53-73-14 19-17 33-19 51-6 11-20 20-34 22Z"/>
+      <path d="m51 100 19-35m7 52 24-50m5 54 18-31" fill="none" stroke="#4b6c8a" stroke-width="2.5"/>
+    </g>
+
+    <g transform="translate(320)" stroke="#edcd93" stroke-width="2.5">
+      <path d="M80 22c14 13 32 19 51 24l-8 39c-7 24-22 40-43 52-21-12-36-28-43-52l-8-39c19-5 37-11 51-24Z" fill="url(#ivory)"/>
+      <path d="M80 33c11 9 25 15 39 19l-7 30c-6 21-17 34-32 44-15-10-26-23-32-44l-7-30c14-4 28-10 39-19Z" fill="#373241"/>
+      <path d="M57 63c-9-9 5-18 10-10 4-3 10 2 7 6l26 28c10-4 17 10 7 14-1 6-10 5-12-1L67 72c-7 3-13-3-10-9Z" fill="url(#ivory)"/>
+      <path d="M103 63c9-9-5-18-10-10-4-3-10 2-7 6L60 87c-10-4-17 10-7 14 1 6 10 5 12-1l28-28c7 3 13-3 10-9Z" fill="url(#ivory)"/>
+    </g>
+
+    <g transform="translate(480)" fill="none" stroke="#ffdf81" stroke-width="3">
+      <path d="M80 41c3 24 12 40 33 47-21 7-30 20-33 42-3-22-12-35-33-42 21-7 30-23 33-47Z" fill="url(#gold)"/>
+      <path d="M66 79C42 58 26 59 20 65s-2 14 7 15m41 8c-27-4-40 5-41 13m41-4c-19 7-28 18-25 26m51-44c24-21 40-20 46-14s2 14-7 15m-41 8c27-4 40 5 41 13m-41-4c19 7 28 18 25 26"/>
+      <path d="M80 19v13m-7-6h14m-47 6v12m-6-6h12m75 0v12m-6-6h12" stroke="#fff1ba"/>
+    </g>
+
+    <g transform="translate(0 160)" stroke="#e8c278" stroke-width="2.5">
+      <circle cx="80" cy="27" r="13" fill="none"/>
+      <path d="M56 48h48v10H56Z" fill="url(#gold)"/>
+      <circle cx="80" cy="87" r="44" fill="url(#gold)"/>
+      <circle cx="80" cy="87" r="34" fill="#242b37" stroke="#fff0b0"/>
+      <path d="M80 62v5m0 40v5m-25-25h5m40 0h5m-25 0-13-9m13 9 5-17" stroke="#fff0b0" fill="none"/>
+      <circle cx="80" cy="87" r="3" fill="#fff0b0"/>
+    </g>
+
+    <g transform="translate(160 160)" stroke="#e2af6c" stroke-width="2.3">
+      <path d="M56 29c12-4 29-4 48 0l-11 27c22 9 39 27 39 47 0 22-17 29-52 29s-52-7-52-29c0-20 17-38 39-47Z" fill="url(#leather)"/>
+      <path d="M63 50c15 7 26 7 35 0m-39 6c15 7 31 7 44 0M51 79c-8 10-13 22-10 33m66-33c8 10 13 22 10 33" fill="none"/>
+      <circle cx="80" cy="96" r="17" fill="url(#gold)" stroke="#fff0a5"/>
+      <path d="M80 85v22m-6-17h11m-11 12h11" stroke="#835233"/>
+    </g>
+
+    <g transform="translate(320 160)" stroke="#ffb6a4" stroke-width="2.3">
+      <path d="M31 43c10-15 31-20 43-12 9 9 2 24-5 35C58 84 54 102 59 117 38 102 26 67 31 43Zm98 0c-10-15-31-20-43-12-9 9-2 24 5 35 11 18 15 36 10 51 21-15 33-50 28-74Z" fill="url(#blood)"/>
+      <path d="M80 89c1 10 13 22 13 31a13 13 0 0 1-26 0c0-9 12-21 13-31Z" fill="url(#blood)"/>
+      <path d="M40 43c8-7 20-10 28-6m52 6c-8-7-20-10-28-6" fill="none" stroke="#fff2d6"/>
+    </g>
+
+    <g transform="translate(480 160)" stroke="#edb986" stroke-width="2.5">
+      <path d="M49 32 80 42l31-10 21 29-22 13 1 48c-18 9-44 9-62 0l1-48-22-13Z" fill="url(#leather)"/>
+      <path d="M48 38c17 18 47 18 64 0m-61 36 4 42m54-42-4 42M32 60l16 8m64 0 16-8m-73 57c16 5 34 5 50 0" stroke-dasharray="3 4" fill="none"/>
+      <path d="M80 58c7 0 8 7 5 12 8-2 10 7 4 10 6 6 0 12-6 9-3 7-9 7-11 0-6 3-12-3-6-9-6-3-4-12 4-10-3-5-2-12 5-12Z" fill="url(#gold)"/>
+    </g>
+  </g>
+</svg>
