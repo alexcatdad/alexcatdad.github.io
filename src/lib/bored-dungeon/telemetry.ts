@@ -1,3 +1,4 @@
+import { readGameStorage, writeGameStorage } from './storage';
 import type { ActionId, LastRunState, RoomType, TelemetryState } from './types';
 
 const TELEMETRY_STORAGE_KEY = 'bored-dungeon-telemetry-v1';
@@ -15,7 +16,7 @@ function makeDefaultTelemetryState(): TelemetryState {
 
 export function loadTelemetry(): TelemetryState {
   try {
-    const raw = localStorage.getItem(TELEMETRY_STORAGE_KEY);
+    const raw = readGameStorage(TELEMETRY_STORAGE_KEY);
     if (!raw) return makeDefaultTelemetryState();
     const parsed = JSON.parse(raw) as Partial<TelemetryState>;
     return {
@@ -31,7 +32,7 @@ export function loadTelemetry(): TelemetryState {
 }
 
 export function saveTelemetry(state: TelemetryState): void {
-  localStorage.setItem(TELEMETRY_STORAGE_KEY, JSON.stringify(state));
+  writeGameStorage(TELEMETRY_STORAGE_KEY, JSON.stringify(state));
 }
 
 export function clearTelemetry(): TelemetryState {

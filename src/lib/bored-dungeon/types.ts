@@ -131,6 +131,7 @@ export interface RunState {
   luck: number;
   gold: number;
   room: RoomState | null;
+  lastActionSummary?: string;
   log: string[];
   buffs: Partial<Record<BuffKey, number>>;
   buffChoices: BuffKey[];
@@ -138,16 +139,21 @@ export interface RunState {
   consumables: Record<ConsumableKey, number>;
   debuffs: Partial<Record<DebuffKey, number>>;
   idleBeats: number;
+  whistled?: boolean;
   flags: RunFlags;
   relicSecured: boolean;
+  guardianOpening?: boolean;
   archetype: PlayerArchetype;
   seed: number;
   rngState: number;
   forcedScenario: RoomType | null;
+  previousRoom?: RoomType;
+  previousRouteOffer?: RoomType[];
 }
 
 export interface LastRunState {
   reason: string;
+  recapDismissed?: boolean;
   depth: number;
   floor: number;
   gold: number;
@@ -275,7 +281,7 @@ export interface UiRefs {
   leaderboardList: HTMLUListElement;
   leaderboardStatus: HTMLElement;
   telemetrySummary: HTMLElement;
-  sidebarPanel: HTMLElement;
+  sidebarPanel: HTMLDialogElement;
   sidebarToggle: HTMLButtonElement;
   sidebarClose: HTMLButtonElement;
 }
@@ -298,8 +304,10 @@ export interface EngineCallbacks {
 }
 
 export interface BoredEngine {
+  enterRoute: (index: number) => void;
   startRun: () => void;
   abandonRun: () => void;
+  dismissRecap: (run: LastRunState) => boolean;
   buyUpgrade: (upgradeKey: MetaUpgradeKey) => void;
   resetProgress: () => void;
   resolveRoomChoice: (choiceId: ActionId) => void;

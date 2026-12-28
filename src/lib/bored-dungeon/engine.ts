@@ -2,14 +2,17 @@ import {
   actionCatalog,
   buffCatalog,
   collectibleCatalog,
+  consumableCatalog,
   corridorFlavors,
+  debuffCatalog,
   glowFlavors,
   idleFlavors,
+  isSafeRoom,
   metaUpgrades,
 } from './catalog';
-import { applyIncomingDamage, createStartingCharacter } from './character';
+import { applyIncomingDamage, createStartingCharacter, type StartingCharacter } from './character';
 import { getEncounterFlavors, getEntityLabel, getLocationLabel } from './entities';
-import { buildScenarioRoom } from './scenarios';
+import { buildScenarioRoom, routesFor } from './scenarios';
 import { makeDefaultBoredState } from './storage';
 import type {
   ActionId,
@@ -24,10 +27,50 @@ import type {
   EntityKey,
   LastRunState,
   MetaUpgradeKey,
+  MetaUpgrades,
   PlayerArchetype,
   RoomState,
   RunState,
 } from './types';
+
+const actionSummaryLabels: Partial<Record<ActionId, string>> = {
+  cache_rummage: 'Cache searched',
+  cache_smash: 'Chest smashed',
+  shrine_bless: 'Blessing accepted',
+  shrine_pray: 'Prayer offered',
+  merchant_tonic: 'Tonic bought',
+  merchant_blade: 'Blade sharpened',
+  merchant_leave: 'Trade passed',
+  rest_breathe: 'Rested',
+  rest_scout: 'Paths scouted',
+  trap_disarm: 'Disarmed',
+  trap_dash: 'Dashed through',
+  trap_salvage: 'Salvaged',
+  lore_study: 'Runes studied',
+  lore_pledge: 'Oath sworn',
+  idle_whistle: 'Paused to listen',
+  use_tonic: 'Tonic used',
+  use_smoke: 'Smoke ready',
+};
+
+function actionTotals(run: RunState): Record<string, number> {
+  const values: Record<string, number> = {
+    s: run.timeLeft,
+    HP: Math.max(0, run.hp),
+    gold: run.gold,
+    attack: run.attack,
+    guard: run.guard,
+    luck: run.luck,
+    'max HP': run.maxHp,
+  };
+  for (const id of Object.keys(consumableCatalog) as ConsumableKey[]) {
+    values[consumableCatalog[id].label] = run.consumables[id] ?? 0;
+  }
+  for (const id of Object.keys(collectibleCatalog) as CollectibleKey[]) {
+    values[collectibleCatalog[id].label] = run.collectibles[id] ?? 0;
+  }
+  return values;
+}
 
 const actionKeys = new Set<ActionId>(Object.keys(actionCatalog) as ActionId[]);
 const buffKeys = new Set<BuffKey>(buffCatalog.map((buff) => buff.key));
@@ -36,10 +79,6 @@ const metaUpgradeKeys = new Set<MetaUpgradeKey>(metaUpgrades.map((upgrade) => up
 const clamp = (value: number, min: number, max: number): number =>
   Math.max(min, Math.min(max, value));
 
-const TRANSITION_DURATION_MS = 1400;
-const TRANSITION_FRAME_MS = 120;
-const TRANSITION_FRAME_COUNT = 8;
-
 function chapterTag(
   tag: 'Entered' | 'Encounter' | 'Outcome' | 'Descent' | 'Decision',
   line: string
@@ -47,74 +86,100 @@ function chapterTag(
   return `[${tag}] ${line}`;
 }
 
-function determineArchetype(run: BoredState['meta']): PlayerArchetype {
-  const { vigor, might, instinct } = run.upgrades;
+function determineArchetype({ vigor, might, instinct }: MetaUpgrades): PlayerArchetype {
   if (might > vigor && might >= instinct) return 'blitz';
   if (vigor > might && vigor >= instinct) return 'bulwark';
   if (instinct > might && instinct > vigor) return 'scavenger';
   return 'balanced';
 }
 
-function archetypeBuffWeight(archetype: PlayerArchetype, buffKey: BuffKey): number {
-  const weights: Record<PlayerArchetype, Partial<Record<BuffKey, number>>> = {
-    balanced: {
-      iron_fur: 1,
-      razor_claws: 1,
-      bone_guard: 1,
-      lucky_whiskers: 1,
-      time_pocket: 1,
-      scavenger_pouch: 1,
-      blood_fangs: 1,
-      thick_hide: 1,
-    },
-    bulwark: {
-      iron_fur: 3,
-      bone_guard: 3,
-      thick_hide: 3,
-      time_pocket: 1,
-    },
-    blitz: {
-      razor_claws: 3,
-      blood_fangs: 2,
-      time_pocket: 2,
-      lucky_whiskers: 1,
-    },
-    scavenger: {
-      scavenger_pouch: 3,
-      lucky_whiskers: 2,
-      time_pocket: 2,
-      razor_claws: 1,
-    },
-  };
+const archetypeBuffWeights: Record<PlayerArchetype, Partial<Record<BuffKey, number>>> = {
+  balanced: {
+    iron_fur: 1,
+    razor_claws: 1,
+    bone_guard: 1,
+    lucky_whiskers: 1,
+    time_pocket: 1,
+    scavenger_pouch: 1,
+    blood_fangs: 1,
+    thick_hide: 1,
+  },
+  bulwark: {
+    iron_fur: 3,
+    bone_guard: 3,
+    thick_hide: 3,
+    time_pocket: 1,
+  },
+  blitz: {
+    razor_claws: 3,
+    blood_fangs: 2,
+    time_pocket: 2,
+    lucky_whiskers: 1,
+  },
+  scavenger: {
+    scavenger_pouch: 3,
+    lucky_whiskers: 2,
+    time_pocket: 2,
+    razor_claws: 1,
+  },
+};
 
-  return weights[archetype][buffKey] || 1;
+function archetypeBuffWeight(archetype: PlayerArchetype, buffKey: BuffKey): number {
+  return archetypeBuffWeights[archetype][buffKey] || 1;
 }
 
-function applyArchetypeBonuses(run: RunState): void {
-  if (run.archetype === 'bulwark') {
-    run.maxHp += 8;
-    run.hp = Math.min(run.maxHp, run.hp + 8);
-    run.guard += 1;
-    run.luck = Math.max(0, run.luck - 1);
-    return;
-  }
+const SCAVENGER_GOLD_PER_ROOM = 2;
 
-  if (run.archetype === 'blitz') {
-    run.attack += 2;
-    run.maxHp = Math.max(10, run.maxHp - 4);
-    run.hp = Math.min(run.maxHp, run.hp);
-    run.timeLeft += 2;
-    return;
-  }
+export interface StartingKit extends StartingCharacter {
+  archetype: PlayerArchetype;
+  giftAffinity: string[];
+  roomGoldBonus: number;
+  timeLeft: number;
+  tonics: number;
+}
 
-  if (run.archetype === 'scavenger') {
-    run.gold += 5;
-    run.luck += 1;
-    run.flags.scavenger += 1;
-    return;
-  }
+export function getStartingKit(upgrades: MetaUpgrades): StartingKit {
+  const archetype = determineArchetype(upgrades);
+  const kit: StartingKit = {
+    ...createStartingCharacter(upgrades),
+    archetype,
+    giftAffinity: buffCatalog
+      .filter(({ key }) => archetypeBuffWeight(archetype, key) > 1)
+      .sort((a, b) => archetypeBuffWeight(archetype, b.key) - archetypeBuffWeight(archetype, a.key))
+      .map(({ label }) => label),
+    roomGoldBonus: 0,
+    timeLeft: 60,
+    tonics: 1,
+  };
 
-  run.consumables.tonic += 1;
+  if (archetype === 'bulwark') {
+    kit.maxHp += 8;
+    kit.hp = Math.min(kit.maxHp, kit.hp + 8);
+    kit.guard += 1;
+    kit.luck = Math.max(0, kit.luck - 1);
+  } else if (archetype === 'blitz') {
+    kit.attack += 2;
+    kit.maxHp = Math.max(10, kit.maxHp - 4);
+    kit.hp = Math.min(kit.maxHp, kit.hp);
+    kit.timeLeft += 2;
+  } else if (archetype === 'scavenger') {
+    kit.gold += 5;
+    kit.luck += 1;
+    kit.roomGoldBonus = SCAVENGER_GOLD_PER_ROOM;
+  } else {
+    kit.tonics += 1;
+  }
+  return kit;
+}
+
+export function previewUpgrade(
+  upgrades: MetaUpgrades,
+  key: MetaUpgradeKey
+): { before: StartingKit; after: StartingKit } {
+  return {
+    before: getStartingKit(upgrades),
+    after: getStartingKit({ ...upgrades, [key]: upgrades[key] + 1 }),
+  };
 }
 
 function summarizeTopBuff(buffs: Partial<Record<BuffKey, number>>): string {
@@ -126,6 +191,25 @@ function summarizeTopBuff(buffs: Partial<Record<BuffKey, number>>): string {
 
 export function isActionId(value: string): value is ActionId {
   return actionKeys.has(value as ActionId);
+}
+
+export function canResolveRoomChoice(run: RunState | null, id: ActionId): boolean {
+  if (run?.phase !== 'room' || !run.room) return false;
+
+  if (id === 'use_tonic') return run.consumables.tonic > 0 && run.hp < run.maxHp;
+  if (id === 'use_smoke') {
+    return (
+      run.consumables.smoke_bomb > 0 &&
+      run.flags.smokeShield === 0 &&
+      (run.room.tags.includes('combat') || run.room.type === 'trap')
+    );
+  }
+
+  if (!run.room.options.some((option) => option.id === id)) return false;
+  if (id === 'idle_whistle') return !run.whistled;
+  if (id === 'merchant_tonic') return run.gold >= 6;
+  if (id === 'merchant_blade') return run.gold >= 8;
+  return true;
 }
 
 export function isBuffKey(value: string): value is BuffKey {
@@ -143,6 +227,9 @@ export function renderGameStateToText(state: BoredState): string {
         transitionMsRemaining: state.run.transitionMsRemaining,
         transitionFrame: state.run.transitionFrame,
         timeLeft: Number(state.run.timeLeft.toFixed(2)),
+        lastActionSummary: state.run.lastActionSummary,
+        guardianOpening: state.run.guardianOpening,
+        whistled: state.run.whistled,
         depth: state.run.depth,
         hp: Number(state.run.hp.toFixed(2)),
         maxHp: state.run.maxHp,
@@ -174,12 +261,19 @@ export function renderGameStateToText(state: BoredState): string {
 }
 
 export function createBoredEngine(state: BoredState, callbacks: EngineCallbacks): BoredEngine {
+  const savedRun = state.run;
+  if (savedRun?.phase === 'room' && savedRun.room && isSafeRoom(savedRun.room.type)) {
+    const room = buildScenarioRoom(
+      savedRun,
+      () => runRandom(savedRun),
+      (min, max) => randomInt(savedRun, min, max),
+      savedRun.room.type
+    );
+    savedRun.room = room;
+  }
+
   const commit = (): void => {
     callbacks.onStateChange();
-  };
-
-  const commitTransient = (): void => {
-    callbacks.onTransientChange?.();
   };
 
   const appendLog = (text: string): void => {
@@ -203,6 +297,12 @@ export function createBoredEngine(state: BoredState, callbacks: EngineCallbacks)
 
   const consumeTime = (run: RunState, seconds: number): void => {
     run.timeLeft = clamp(run.timeLeft - seconds, 0, 90);
+  };
+
+  const recoverHp = (run: RunState, amount: number): number => {
+    const previousHp = run.hp;
+    run.hp = Math.min(run.maxHp, run.hp + amount);
+    return Math.max(0, run.hp - previousHp);
   };
 
   const addCollectible = (run: RunState, key: CollectibleKey, amount = 1): void => {
@@ -243,7 +343,7 @@ export function createBoredEngine(state: BoredState, callbacks: EngineCallbacks)
     intent: EnemyIntent,
     boss = false,
     enemyKey: EntityKey = 'tunnel_raider'
-  ): void => {
+  ): boolean => {
     const enemyBonus = enemyKey === 'mimic' ? 2 : enemyKey === 'vault_guardian' ? 4 : 0;
     const intentPower =
       intent === 'fast' ? 2 : intent === 'heavy' ? 1 : intent === 'debuff' ? 1 : 0;
@@ -270,8 +370,13 @@ export function createBoredEngine(state: BoredState, callbacks: EngineCallbacks)
 
     const net = offense + momentum - Math.floor(enemyPower / 2);
 
-    if (net >= 0) {
-      const reward = boss ? randomInt(run, 14, 22) : randomInt(run, 4, 9);
+    const won = boss ? mode === 'boss_strike' && (run.guardianOpening || net >= 0) : net >= 0;
+    if (won) {
+      const reward = boss
+        ? randomInt(run, 14, 22)
+        : enemyKey === 'tunnel_raider'
+          ? randomInt(run, 9, 14)
+          : randomInt(run, 4, 9);
       run.gold += reward;
       appendLog(chapterTag('Outcome', `You win the fight and loot ${reward} gold.`));
 
@@ -281,16 +386,19 @@ export function createBoredEngine(state: BoredState, callbacks: EngineCallbacks)
       }
 
       if (run.flags.leech > 0) {
-        run.hp = Math.min(run.maxHp, run.hp + 2 * run.flags.leech);
-        appendLog(chapterTag('Outcome', 'Blood Fangs heal you after the kill.'));
+        const recovered = recoverHp(run, 2 * run.flags.leech);
+        if (recovered > 0) {
+          appendLog(chapterTag('Outcome', `Blood Fangs restore ${recovered} HP after the kill.`));
+        }
       }
 
       if (boss) {
         run.relicSecured = true;
+        delete run.guardianOpening;
         addCollectible(run, 'guardian_sigil', 1);
         appendLog(chapterTag('Outcome', 'The vault guardian falls. The relic is yours.'));
       }
-      return;
+      return true;
     }
 
     const heavyPenalty = intent === 'heavy' ? 3 : 0;
@@ -298,15 +406,21 @@ export function createBoredEngine(state: BoredState, callbacks: EngineCallbacks)
     const danger = boss ? randomInt(run, 10, 16) : randomInt(run, 4, 11);
     const damage = applyRunDamage(
       run,
-      danger + heavyPenalty + fastPenalty + (mode === 'battle_rush' ? 2 : 0)
+      danger +
+        heavyPenalty +
+        fastPenalty +
+        (mode === 'battle_rush' ? 2 : 0) -
+        (mode === 'battle_guard' || mode === 'boss_guard' ? 3 : 0)
     );
-    appendLog(chapterTag('Outcome', `You survive, but take ${damage} damage.`));
+    if (damage > 0) appendLog(chapterTag('Outcome', `You survive, but take ${damage} damage.`));
+    else appendLog(chapterTag('Outcome', 'You fend off the attack unhurt.'));
 
     const debuffChance = intent === 'debuff' ? 0.55 : 0.3;
     if (runRandom(run) < debuffChance) {
       applyDebuff(run, 'rattled', 2);
       appendLog(chapterTag('Outcome', 'Debuff gained: Rattled (-1 guard) for 2 floors.'));
     }
+    return false;
   };
 
   const chooseWeightedBuff = (run: RunState, pool: BuffKey[]): BuffKey => {
@@ -355,6 +469,9 @@ export function createBoredEngine(state: BoredState, callbacks: EngineCallbacks)
 
     state.run.transitionMsRemaining = 0;
     state.run.transitionFrame = 0;
+    delete state.run.lastActionSummary;
+    delete state.run.guardianOpening;
+    delete state.run.whistled;
     state.run.depth += 1;
     state.run.floor = state.run.depth;
     state.run.locationKey = 'stairwell';
@@ -368,7 +485,7 @@ export function createBoredEngine(state: BoredState, callbacks: EngineCallbacks)
     tickDebuffs(state.run);
 
     if (state.run.flags.scavenger > 0) {
-      const bonus = 2 * state.run.flags.scavenger;
+      const bonus = SCAVENGER_GOLD_PER_ROOM * state.run.flags.scavenger;
       state.run.gold += bonus;
       appendLog(chapterTag('Outcome', `Scavenger Pouch finds ${bonus} gold.`));
     }
@@ -403,7 +520,7 @@ export function createBoredEngine(state: BoredState, callbacks: EngineCallbacks)
     if (!state.run) return;
 
     const run = state.run;
-    const victory = run.depth >= 9 || run.relicSecured;
+    const victory = run.relicSecured;
     const collectibleScore = (
       Object.entries(run.collectibles) as [CollectibleKey, number][]
     ).reduce((sum, [key, count]) => sum + collectibleCatalog[key].score * count, 0);
@@ -478,7 +595,7 @@ export function createBoredEngine(state: BoredState, callbacks: EngineCallbacks)
 
     state.run.phase = 'transition';
     state.run.room = null;
-    state.run.transitionMsRemaining = TRANSITION_DURATION_MS;
+    state.run.transitionMsRemaining = 0;
     state.run.transitionFrame = 0;
     appendLog(chapterTag('Descent', 'You move through the corridor toward the next chamber.'));
     commit();
@@ -487,25 +604,25 @@ export function createBoredEngine(state: BoredState, callbacks: EngineCallbacks)
   const startRun = (): void => {
     if (state.run) return;
 
-    const character = createStartingCharacter(state.meta.upgrades);
-    const archetype = determineArchetype(state.meta);
+    const kit = getStartingKit(state.meta.upgrades);
+    const archetype = kit.archetype;
     const seed = (Date.now() ^ Math.imul(state.meta.runs + 1, 2654435761)) >>> 0;
 
     state.run = {
       active: true,
-      phase: 'room',
+      phase: 'transition',
       transitionMsRemaining: 0,
       transitionFrame: 0,
-      timeLeft: 60,
+      timeLeft: kit.timeLeft,
       depth: 0,
-      floor: 0,
+      floor: 1,
       locationKey: 'stairwell',
-      hp: character.hp,
-      maxHp: character.maxHp,
-      attack: character.attack,
-      guard: character.guard,
-      luck: character.luck,
-      gold: character.gold,
+      hp: kit.hp,
+      maxHp: kit.maxHp,
+      attack: kit.attack,
+      guard: kit.guard,
+      luck: kit.luck,
+      gold: kit.gold,
       room: null,
       log: [
         chapterTag('Entered', `Run seed ${seed}.`),
@@ -520,13 +637,13 @@ export function createBoredEngine(state: BoredState, callbacks: EngineCallbacks)
         guardian_sigil: 0,
       },
       consumables: {
-        tonic: 1,
+        tonic: kit.tonics,
         smoke_bomb: 0,
       },
       debuffs: {},
       idleBeats: 0,
       flags: {
-        scavenger: 0,
+        scavenger: kit.roomGoldBonus / SCAVENGER_GOLD_PER_ROOM,
         leech: 0,
         damageReduction: 0,
         smokeShield: 0,
@@ -538,8 +655,6 @@ export function createBoredEngine(state: BoredState, callbacks: EngineCallbacks)
       forcedScenario: null,
     };
 
-    applyArchetypeBonuses(state.run);
-    beginNextRoom();
     commit();
   };
 
@@ -547,6 +662,13 @@ export function createBoredEngine(state: BoredState, callbacks: EngineCallbacks)
     if (!state.run) return;
     appendLog(chapterTag('Outcome', 'You retreat early.'));
     finishRun('abandoned');
+  };
+
+  const dismissRecap = (run: LastRunState): boolean => {
+    if (state.run || state.lastRun !== run || run.recapDismissed) return false;
+    run.recapDismissed = true;
+    commit();
+    return true;
   };
 
   const buyUpgrade = (upgradeKey: MetaUpgradeKey): void => {
@@ -573,84 +695,119 @@ export function createBoredEngine(state: BoredState, callbacks: EngineCallbacks)
   };
 
   const resolveRoomChoice = (choiceId: ActionId): void => {
-    if (!state.run || state.run.phase !== 'room' || !state.run.room) return;
-
     const run = state.run;
+    if (!run?.room || !canResolveRoomChoice(run, choiceId)) return;
+
     const roomSnapshot: RoomState = { ...run.room };
+
+    const before = actionTotals(run);
+    const marksBefore = { ...run.debuffs };
+    const smokeBefore = run.flags.smokeShield;
+    let summaryLabel = actionSummaryLabels[choiceId] ?? '';
+    const recordResolved = (): void => {
+      const after = actionTotals(run);
+      const parts = [summaryLabel];
+      if (run.flags.smokeShield < smokeBefore) parts.push('Smoke blocked a hit');
+      for (const [label, value] of Object.entries(after)) {
+        const delta = Number((value - before[label]).toFixed(2));
+        if (delta) {
+          const unit = label === 's' ? label : ` ${label}`;
+          parts.push(`${delta > 0 ? '+' : '−'}${Math.abs(delta)}${unit}`);
+        }
+      }
+      for (const key of Object.keys(debuffCatalog) as DebuffKey[]) {
+        const previous = marksBefore[key] ?? 0;
+        const current = run.debuffs[key] ?? 0;
+        const label = debuffCatalog[key].label;
+        if (current > previous) parts.push(previous ? `${label} renewed` : label);
+        if (!current && previous) parts.push(`${label} cleared`);
+      }
+      run.lastActionSummary = parts.filter(Boolean).join(' · ');
+      callbacks.onActionResolved?.(choiceId, roomSnapshot, run);
+    };
 
     appendLog(chapterTag('Decision', `Action selected: ${choiceId}.`));
 
     if (choiceId === 'idle_whistle') {
+      run.whistled = true;
       run.idleBeats += 1;
       appendLog(chapterTag('Outcome', pickRandom(run, idleFlavors)));
       if (runRandom(run) < 0.18) {
         addCollectible(run, 'relic_shard', 1);
         appendLog(chapterTag('Outcome', 'While idling, you notice and pocket a Relic Shard.'));
+      } else {
+        summaryLabel = 'Whistled · Nothing found';
+        appendLog(chapterTag('Outcome', 'The echo fades. There’s nothing to pick up.'));
       }
-      if (run.idleBeats > 2 && runRandom(run) < 0.2) {
-        applyDebuff(run, 'cursed', 2);
-        appendLog(
-          chapterTag('Outcome', 'The dungeon notices your hesitation. Debuff gained: Cursed Mark.')
-        );
-      }
-      callbacks.onActionResolved?.(choiceId, roomSnapshot, run);
+      recordResolved();
       commit();
       return;
     }
 
     if (choiceId === 'use_tonic') {
-      if (run.consumables.tonic <= 0) {
-        appendLog(chapterTag('Outcome', 'You search your pack, but there is no tonic left.'));
-        callbacks.onActionResolved?.(choiceId, roomSnapshot, run);
-        commit();
-        return;
-      }
       run.consumables.tonic -= 1;
-      run.hp = Math.min(run.maxHp, run.hp + 10);
-      appendLog(chapterTag('Outcome', 'You drink a tonic and recover 10 HP.'));
-      callbacks.onActionResolved?.(choiceId, roomSnapshot, run);
+      const recovered = recoverHp(run, 10);
+      appendLog(chapterTag('Outcome', `You drink a tonic and recover ${recovered} HP.`));
+      recordResolved();
       commit();
       return;
     }
 
     if (choiceId === 'use_smoke') {
-      if (run.consumables.smoke_bomb <= 0) {
-        appendLog(chapterTag('Outcome', 'No smoke bomb left to throw.'));
-        callbacks.onActionResolved?.(choiceId, roomSnapshot, run);
-        commit();
-        return;
-      }
       run.consumables.smoke_bomb -= 1;
       run.flags.smokeShield += 1;
       appendLog(chapterTag('Outcome', 'Smoke fills the room. Your next hit will be negated.'));
-      callbacks.onActionResolved?.(choiceId, roomSnapshot, run);
+      recordResolved();
       commit();
       return;
     }
 
-    consumeTime(run, actionCatalog[choiceId].timeCost);
+    const timeCost = actionCatalog[choiceId].timeCost;
+    if (timeCost > 0) consumeTime(run, timeCost);
+
+    if (before.s < timeCost) {
+      delete run.guardianOpening;
+      summaryLabel = 'Time ran out before the move';
+      appendLog(chapterTag('Outcome', 'The lantern goes out before Nyx can make the move.'));
+      recordResolved();
+      finalizeRoomAction();
+      return;
+    }
 
     switch (choiceId) {
       case 'battle_rush':
       case 'battle_guard':
       case 'battle_feint': {
-        resolveBattle(run, choiceId, roomSnapshot.intent, false, roomSnapshot.entityKey);
+        const won = resolveBattle(
+          run,
+          choiceId,
+          roomSnapshot.intent,
+          false,
+          roomSnapshot.entityKey
+        );
+        if (won) summaryLabel = roomSnapshot.type === 'mimic' ? 'Pip defeated' : 'Raider defeated';
+        else summaryLabel = run.hp === before.HP ? 'Got past unhurt' : 'Fought through';
         break;
       }
       case 'boss_strike':
       case 'boss_guard': {
-        resolveBattle(run, choiceId, roomSnapshot.intent, true, 'vault_guardian');
+        const won = resolveBattle(run, choiceId, roomSnapshot.intent, true, 'vault_guardian');
+        summaryLabel = won
+          ? 'Dawn Relic secured'
+          : choiceId === 'boss_guard'
+            ? 'Held guard'
+            : 'Strike blocked';
         break;
       }
       case 'cache_rummage': {
         const gold = randomInt(run, 4, 9);
-        const heal = randomInt(run, 0, 3);
+        const recovered = recoverHp(run, randomInt(run, 0, 3));
         run.gold += gold;
-        run.hp = Math.min(run.maxHp, run.hp + heal);
-        appendLog(chapterTag('Outcome', `You gather ${gold} gold and recover ${heal} HP.`));
+        const recovery = recovered > 0 ? ` and recover ${recovered} HP` : '';
+        appendLog(chapterTag('Outcome', `You gather ${gold} gold${recovery}.`));
         if (runRandom(run) < 0.35) {
           addConsumable(run, 'tonic', 1);
-          appendLog(chapterTag('Outcome', 'You find a sealed tonic in the crates.'));
+          appendLog(chapterTag('Outcome', 'You find a sealed tonic in the chest.'));
         }
         break;
       }
@@ -659,6 +816,7 @@ export function createBoredEngine(state: BoredState, callbacks: EngineCallbacks)
         run.gold += gold;
         const trap = randomInt(run, 0, 10);
         if (trap > run.luck + 4) {
+          summaryLabel = 'Chest trapped';
           const damage = applyRunDamage(run, randomInt(run, 3, 8));
           appendLog(
             chapterTag('Outcome', `Trap springs. You gain ${gold} gold but lose ${damage} HP.`)
@@ -668,7 +826,7 @@ export function createBoredEngine(state: BoredState, callbacks: EngineCallbacks)
             appendLog(chapterTag('Outcome', 'The blast leaves you rattled for 2 floors.'));
           }
         } else {
-          appendLog(chapterTag('Outcome', `You smash crates and collect ${gold} gold.`));
+          appendLog(chapterTag('Outcome', `You smash the chest and collect ${gold} gold.`));
           if (runRandom(run) < 0.25) {
             addConsumable(run, 'smoke_bomb', 1);
             appendLog(chapterTag('Outcome', 'You recover a working smoke bomb.'));
@@ -695,9 +853,15 @@ export function createBoredEngine(state: BoredState, callbacks: EngineCallbacks)
         break;
       }
       case 'shrine_pray': {
-        run.timeLeft = Math.min(90, run.timeLeft + 4);
-        run.hp = Math.min(run.maxHp, run.hp + 3);
-        appendLog(chapterTag('Outcome', 'A calm prayer gives +4s and +3 HP.'));
+        const seconds = Math.min(4, Math.max(0, 90 - run.timeLeft));
+        run.timeLeft += seconds;
+        const recovered = recoverHp(run, 3);
+        const gains = [seconds > 0 ? `+${seconds}s` : '', recovered > 0 ? `+${recovered} HP` : '']
+          .filter(Boolean)
+          .join(' and ');
+        appendLog(
+          chapterTag('Outcome', gains ? `A calm prayer gives ${gains}.` : 'You pause to pray.')
+        );
         if (runRandom(run) < 0.25) {
           addCollectible(run, 'relic_shard', 1);
           appendLog(chapterTag('Outcome', 'A shard flakes from the shrine into your hand.'));
@@ -705,24 +869,17 @@ export function createBoredEngine(state: BoredState, callbacks: EngineCallbacks)
         break;
       }
       case 'merchant_tonic': {
-        if (run.gold >= 6) {
-          run.gold -= 6;
-          run.hp = Math.min(run.maxHp, run.hp + 5);
-          addConsumable(run, 'tonic', 1);
-          appendLog(chapterTag('Outcome', 'You buy a tonic and patch 5 HP on the spot.'));
-        } else {
-          appendLog(chapterTag('Outcome', 'Not enough gold for the tonic.'));
-        }
+        run.gold -= 6;
+        const recovered = recoverHp(run, 5);
+        addConsumable(run, 'tonic', 1);
+        const recovery = recovered > 0 ? ` and recover ${recovered} HP on the spot` : '';
+        appendLog(chapterTag('Outcome', `You buy a tonic${recovery}.`));
         break;
       }
       case 'merchant_blade': {
-        if (run.gold >= 8) {
-          run.gold -= 8;
-          run.attack += 2;
-          appendLog(chapterTag('Outcome', 'Your weapon is sharpened: +2 attack.'));
-        } else {
-          appendLog(chapterTag('Outcome', 'Not enough gold for sharpening.'));
-        }
+        run.gold -= 8;
+        run.attack += 2;
+        appendLog(chapterTag('Outcome', 'Your weapon is sharpened: +2 attack.'));
         break;
       }
       case 'merchant_leave': {
@@ -733,8 +890,13 @@ export function createBoredEngine(state: BoredState, callbacks: EngineCallbacks)
         break;
       }
       case 'rest_breathe': {
-        run.hp = Math.min(run.maxHp, run.hp + 6);
-        appendLog(chapterTag('Outcome', 'You rest and recover 6 HP.'));
+        const recovered = recoverHp(run, 6);
+        appendLog(
+          chapterTag(
+            'Outcome',
+            recovered > 0 ? `You rest and recover ${recovered} HP.` : 'You rest by the fire.'
+          )
+        );
         if (run.debuffs.rattled || run.debuffs.cursed) {
           delete run.debuffs.rattled;
           delete run.debuffs.cursed;
@@ -765,6 +927,7 @@ export function createBoredEngine(state: BoredState, callbacks: EngineCallbacks)
       }
       case 'trap_dash': {
         const damage = applyRunDamage(run, randomInt(run, 3, 7));
+        if (!damage && !smokeBefore) summaryLabel = 'Dashed through unhurt';
         appendLog(
           chapterTag('Outcome', `You dash through and take ${damage} damage to save time.`)
         );
@@ -774,6 +937,7 @@ export function createBoredEngine(state: BoredState, callbacks: EngineCallbacks)
         const gold = randomInt(run, 7, 12);
         run.gold += gold;
         const damage = applyRunDamage(run, randomInt(run, 1, 5));
+        if (!damage && !smokeBefore) summaryLabel = 'Salvaged unhurt';
         run.forcedScenario = 'cache';
         appendLog(chapterTag('Outcome', `You salvage ${gold} gold and take ${damage} damage.`));
         appendLog(chapterTag('Descent', 'The torn chamber reveals a nearby supply cache.'));
@@ -805,26 +969,55 @@ export function createBoredEngine(state: BoredState, callbacks: EngineCallbacks)
         break;
     }
 
-    callbacks.onActionResolved?.(choiceId, roomSnapshot, run);
+    if (roomSnapshot.type === 'boss' && !run.relicSecured) {
+      const canContinue = run.hp > 0 && run.timeLeft > 0;
+      if (canContinue) {
+        run.guardianOpening = true;
+        appendLog(
+          chapterTag(
+            'Outcome',
+            'The Guardian overextends. Strike the exposed gear to finish the fight.'
+          )
+        );
+      } else {
+        delete run.guardianOpening;
+        appendLog(
+          chapterTag('Outcome', 'The Guardian holds the gate. The Dawn Relic stays behind.')
+        );
+      }
+      recordResolved();
+      if (canContinue) commit();
+      else finalizeRoomAction();
+      return;
+    }
+
+    recordResolved();
     appendLog(chapterTag('Outcome', 'Encounter resolved.'));
+    run.previousRoom = roomSnapshot.type;
     run.room = null;
     finalizeRoomAction();
   };
 
   const chooseBuff = (buffKey: BuffKey): void => {
     if (!state.run || state.run.phase !== 'buff') return;
+    if (!state.run.buffChoices.includes(buffKey)) return;
     const buff = buffCatalog.find((entry) => entry.key === buffKey);
     if (!buff) return;
 
     state.run.buffs[buff.key] = (state.run.buffs[buff.key] || 0) + 1;
     buff.apply(state.run);
+    const gift = `Gift: ${buff.label}`;
+    const action = state.run.lastActionSummary;
+    if (!action || action.length + gift.length <= 130) {
+      state.run.lastActionSummary = action ? `${action} · ${gift}` : gift;
+    }
 
     appendLog(chapterTag('Outcome', `Buff chosen: ${buff.label}.`));
     appendLog(chapterTag('Descent', 'The relic settles in your pack. The path forward opens.'));
 
     state.run.phase = 'transition';
     state.run.buffChoices = [];
-    state.run.transitionMsRemaining = TRANSITION_DURATION_MS;
+    state.run.transitionMsRemaining = 0;
     state.run.transitionFrame = 0;
 
     if (state.run.hp <= 0) {
@@ -835,38 +1028,30 @@ export function createBoredEngine(state: BoredState, callbacks: EngineCallbacks)
     commit();
   };
 
-  const tick = (elapsedMs = 100): void => {
-    if (!state.run) return;
+  const enterRoute = (index: number): void => {
+    const run = state.run;
+    if (run?.phase !== 'transition' || !Number.isInteger(index)) return;
+    const offer = routesFor(run);
+    const route = offer[index];
+    if (!route) return;
 
-    if (state.run.phase === 'transition') {
-      const previousFrame = state.run.transitionFrame;
-      state.run.transitionMsRemaining = clamp(
-        state.run.transitionMsRemaining - elapsedMs,
-        0,
-        TRANSITION_DURATION_MS
-      );
-      const nextFrame = Math.floor(
-        (TRANSITION_DURATION_MS - state.run.transitionMsRemaining) / TRANSITION_FRAME_MS
-      );
-      state.run.transitionFrame = nextFrame % TRANSITION_FRAME_COUNT;
+    run.previousRouteOffer = offer.map(({ type }) => type);
+    run.forcedScenario = route.type;
+    beginNextRoom();
+    commit();
+  };
 
-      if (state.run.transitionMsRemaining <= 0) {
-        beginNextRoom();
-        commit();
-      } else if (previousFrame !== state.run.transitionFrame) {
-        commitTransient();
-      }
-      return;
-    }
-
-    if (state.run.timeLeft <= 0) {
+  const tick = (): void => {
+    if (state.run && state.run.phase !== 'transition' && state.run.timeLeft <= 0) {
       finishRun('time expired');
     }
   };
 
   return {
     startRun,
+    enterRoute,
     abandonRun,
+    dismissRecap,
     buyUpgrade,
     resetProgress,
     resolveRoomChoice,

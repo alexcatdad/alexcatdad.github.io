@@ -1,92 +1,154 @@
 ---
+import '@/lib/bored-dungeon/choices.css';
+import '@/lib/bored-dungeon/rooms.css';
 import Base from '@/layouts/Base.astro';
 import ThemeToggle from '@/components/ThemeToggle.astro';
 ---
 
 <Base
   title="I'm bored — Alex Alexandrescu"
-  description="Text roguelite for tab-side fun"
+  description="Lend Nyx a minute for a delivery beneath the city."
   hideNav={true}
   hideFooter={true}
   hideWelcomeToast={true}
   mainClass="h-screen"
 >
-  <div id="dungeon-root" class="dungeon-shell">
+  <section id="nyx-cover" aria-labelledby="nyx-title">
+    <div class="nyx-cover__art" aria-hidden="true">
+      <div class="nyx-cover__glow"></div>
+      <div class="nyx-cover__dust"></div>
+    </div>
+    <div class="nyx-cover__copy">
+      <p class="postmark">Midnight Postal Service</p>
+      <h1 id="nyx-title">Nyx <span>The Borrowed Minute</span></h1>
+      <p>One letter. One lantern. A minute to make the delivery.</p>
+      <button id="lend-minute" type="button">
+        <svg aria-hidden="true" width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="9.5" />
+          <path d="M7 9h10v7H7zm0 .5 5 3.5 5-3.5" />
+          <path d="M12 2.5v2m0 15v2M2.5 12h2m15 0h2" />
+        </svg>
+        <span>Lend him a minute</span>
+        <span class="nyx-invitation__arrow" aria-hidden="true">→</span>
+      </button>
+      <a href="/">Back to portfolio</a>
+    </div>
+  </section>
+  <div id="dungeon-root" class="dungeon-shell" hidden>
     <!-- ═══ TOP BAR: vital gauges + compact stats ═══ -->
     <header class="dungeon-header">
-      <div class="dungeon-header__top">
-        <div class="dungeon-header__brand">
-          <h1 class="dungeon-header__title">bored</h1>
+      <h1 class="sr-only">Nyx</h1>
+      <div class="dungeon-header__readouts">
+        <div class="dungeon-vitals">
+          <div class="dungeon-bar dungeon-bar--timer" title="Lantern time">
+            <div class="dungeon-bar__label">
+              <svg aria-hidden="true" width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M8 5V3.5a2 2 0 0 1 4 0V5M5 6h10M4.5 17h11M7 6l-1 9h8l-1-9" />
+                <path d="M10 8c0 1.6 1.8 2.2 1.8 3.6a1.8 1.8 0 0 1-3.6 0C8.2 10.2 9.5 9.6 10 8Z" fill="#ffd278" stroke="none" />
+              </svg>
+              <span class="sr-only">Lantern time</span>
+              <span id="stat-time" class="dungeon-bar__value">60.0</span><span class="dungeon-bar__unit">s</span>
+            </div>
+            <div class="dungeon-bar__track">
+              <div id="bar-time-fill" class="dungeon-bar__fill dungeon-bar__fill--timer" style="width:100%"></div>
+            </div>
+          </div>
+          <div class="dungeon-bar dungeon-bar--hp" title="Health">
+            <div class="dungeon-bar__label">
+              <svg aria-hidden="true" width="16" height="16" viewBox="0 0 20 20" fill="#ac4b46" stroke="currentColor" stroke-width="1.25" stroke-linejoin="round">
+                <path d="M10 16.7 3.7 10.5C-.3 6.8 5.3 1.1 10 6c4.7-4.9 10.3.8 6.3 4.5Z" />
+                <path d="M5 8.5c0-1.6 1-2.4 2.3-2.3" fill="none" stroke-linecap="round" />
+              </svg>
+              <span class="sr-only">Health</span>
+              <span id="stat-hp" class="dungeon-bar__value">0</span>
+            </div>
+            <div class="dungeon-bar__track">
+              <div id="bar-hp-fill" class="dungeon-bar__fill dungeon-bar__fill--hp" style="width:100%"></div>
+            </div>
+          </div>
         </div>
         <div class="dungeon-stats">
-          <span class="dungeon-chip" title="Depth"><span class="dungeon-chip__k">D</span><span id="stat-depth" class="dungeon-chip__v">0</span></span>
-          <span class="dungeon-chip" title="Attack"><span class="dungeon-chip__k">ATK</span><span id="stat-atk" class="dungeon-chip__v">0</span></span>
-          <span class="dungeon-chip" title="Guard"><span class="dungeon-chip__k">GRD</span><span id="stat-guard" class="dungeon-chip__v">0</span></span>
-          <span class="dungeon-chip" title="Luck"><span class="dungeon-chip__k">LCK</span><span id="stat-luck" class="dungeon-chip__v">0</span></span>
-          <span class="dungeon-chip" title="Gold"><span class="dungeon-chip__k">&#9733;</span><span id="stat-gold" class="dungeon-chip__v">0</span></span>
-          <span class="dungeon-chip dungeon-chip--accent" title="Goal"><span id="stat-goal" class="dungeon-chip__v">Depth 9</span></span>
-          <span class="dungeon-chip" title="Relic"><span class="dungeon-chip__k">Relic</span><span id="stat-relic" class="dungeon-chip__v">---</span></span>
-        </div>
-        <div class="dungeon-header__actions">
-          <ThemeToggle />
-          <a href="/" class="dungeon-btn dungeon-btn--ghost">&lt; Exit</a>
+          <span class="dungeon-chip" title="Floor">
+            <span class="dungeon-header__floor">Floor&nbsp;</span><span id="stat-depth" class="dungeon-chip__v">0</span><span>/9</span>
+          </span>
+          <span class="dungeon-chip dungeon-header__gold" title="Gold">
+            <svg aria-hidden="true" width="16" height="16" viewBox="0 0 20 20" fill="#a16b32" stroke="currentColor" stroke-width="1.25">
+              <circle cx="10" cy="10" r="7" />
+              <circle cx="10" cy="10" r="4.7" fill="#d79c47" />
+              <path d="m10 7.5 1.5 2.5L10 12.5 8.5 10Z" fill="#ffdf91" stroke="none" />
+            </svg>
+            <span class="sr-only">Gold</span><span id="stat-gold" class="dungeon-chip__v">0</span>
+          </span>
         </div>
       </div>
-
-      <!-- Vital bars -->
-      <div class="dungeon-vitals">
-        <div class="dungeon-bar dungeon-bar--timer" title="Time remaining">
-          <div class="dungeon-bar__label">
-            <span class="dungeon-bar__icon">&#9201;</span>
-            <span id="stat-time" class="dungeon-bar__value">60.0</span><span class="dungeon-bar__unit">s</span>
-          </div>
-          <div class="dungeon-bar__track">
-            <div id="bar-time-fill" class="dungeon-bar__fill dungeon-bar__fill--timer" style="width:100%"></div>
-          </div>
-        </div>
-        <div class="dungeon-bar dungeon-bar--hp" title="Hit points">
-          <div class="dungeon-bar__label">
-            <span class="dungeon-bar__icon">&#9829;</span>
-            <span id="stat-hp" class="dungeon-bar__value">0</span>
-          </div>
-          <div class="dungeon-bar__track">
-            <div id="bar-hp-fill" class="dungeon-bar__fill dungeon-bar__fill--hp" style="width:100%"></div>
-          </div>
-        </div>
+      <div class="dungeon-header__actions">
+        <button id="sidebar-toggle" type="button" class="dungeon-btn dungeon-header__icon" aria-label="Satchel" aria-haspopup="dialog" aria-controls="sidebar-panel" aria-expanded="false">
+          <svg aria-hidden="true" width="24" height="24" viewBox="0 0 28 28" fill="none" stroke-linejoin="round">
+            <path d="M10 7V5.9c0-2.5 8-2.5 8 0V7" stroke="#deb479" stroke-width="1.5" />
+            <path d="M4.5 9.5c0-1.7 1.4-3 3-3h13c1.6 0 3 1.3 3 3v12c0 1.6-1.4 3-3 3h-13c-1.6 0-3-1.4-3-3Z" fill="#7c4a31" stroke="#e0b176" stroke-width="1.5" />
+            <path d="M4.5 9.5h19l-2 7h-15Z" fill="#af7450" stroke="#e0b176" stroke-width="1.2" />
+            <path d="M12 14h4v5h-4Z" fill="#dfb069" stroke="#ffe0a2" stroke-width="1.1" />
+            <path d="M8 21h2m8 0h2" stroke="#dba16b" stroke-linecap="round" />
+          </svg>
+          <span class="dungeon-header__tooltip" aria-hidden="true">Satchel</span>
+        </button>
+        <button id="delivery-log" type="button" class="dungeon-btn dungeon-header__icon">
+          <svg aria-hidden="true" width="24" height="24" viewBox="0 0 28 28" fill="none" stroke-linejoin="round">
+            <rect x="3.5" y="6.5" width="21" height="15" rx="1.8" fill="#e0bd85" stroke="#ffe6aa" stroke-width="1.4" />
+            <path d="m4.5 8 9.5 7 9.5-7m-19 12 6.7-5m12.3 5-6.7-5" stroke="#8f5838" stroke-width="1.15" />
+            <circle cx="14" cy="15.3" r="3" fill="#a74740" stroke="#f08b74" stroke-width="1.1" />
+            <path d="m13.3 15.3.5.6 1-1.2" stroke="#ffe3ad" stroke-width=".8" />
+          </svg>
+          <span class="sr-only">Delivery Log</span>
+          <span class="dungeon-header__tooltip" aria-hidden="true">Delivery Log</span>
+        </button>
+        <button id="nyx-sound" type="button" class="dungeon-btn dungeon-header__icon" aria-label="Sound"></button>
+        <a href="/" class="dungeon-btn dungeon-header__exit">Exit</a>
       </div>
     </header>
 
+    <section id="nyx-replay" aria-labelledby="nyx-replay-title">
+      <div class="nyx-cover__art" aria-hidden="true">
+        <div class="nyx-cover__glow"></div>
+        <div class="nyx-cover__dust"></div>
+      </div>
+      <div class="nyx-cover__copy">
+        <p class="postmark">Midnight Postal Service</p>
+        <h2 id="nyx-replay-title">The outbox</h2>
+        <p>A sealed letter waits on the step. Saved shards are in your Satchel.</p>
+        <button id="action-start-run" type="button" class="dungeon-btn" aria-label="Take the next letter · Start run">
+          <svg aria-hidden="true" width="36" height="28" viewBox="0 0 36 28" fill="none" stroke-linejoin="round">
+            <rect x="2" y="3" width="32" height="22" rx="2" fill="#e1bd80" stroke="#ffe0a2" stroke-width="1.5" />
+            <path d="m3 5 15 11L33 5M3 23l10-8m20 8-10-8" stroke="#986138" stroke-width="1.5" />
+            <circle cx="18" cy="16" r="4.3" fill="#a6483a" stroke="#f08e69" />
+            <path d="m16 16 1.3 1.3 2.7-2.8" stroke="#ffe4ac" stroke-width="1.2" stroke-linecap="round" />
+          </svg>
+          <span>Take the next letter</span>
+          <span aria-hidden="true">→</span>
+        </button>
+      </div>
+    </section>
+
     <!-- ═══ MIDDLE: encounter + log ═══ -->
     <div class="dungeon-stage">
-      <!-- Room encounter card -->
+      <div class="nyx-scene">
+        <span id="lantern-status"></span>
+      </div>
       <div class="dungeon-encounter">
         <div class="dungeon-encounter__header">
           <h2 id="room-title" class="dungeon-encounter__title">Ready for a run</h2>
           <p id="room-intent" class="dungeon-encounter__intent"></p>
         </div>
-        <p id="room-description" class="dungeon-encounter__desc">Press start to enter the dungeon. Each action spends its listed seconds. Reach depth 9 before time hits zero for a win.</p>
+        <p id="room-description" class="dungeon-encounter__desc">Press start to enter the dungeon. Only actions spend time; take as long as you need to choose. Reach floor 9 and secure the relic before time runs out.</p>
         <p id="room-mission" class="dungeon-encounter__mission"></p>
         <p id="room-risk" class="dungeon-encounter__risk"></p>
+        <p id="decision-debuffs" class="dungeon-encounter__risk"></p>
+        <p id="latest-outcome" class="dungeon-encounter__mission" aria-live="polite"></p>
         <pre
           id="transition-ascii"
           class="dungeon-transition hidden"
         ></pre>
-        <!-- Collapsed quest brief -->
-        <div class="dungeon-quest-brief">
-          <p id="quest-role" class="dungeon-quest-brief__line">You are Nyx, the Lantern Courier.</p>
-          <p id="quest-motivation" class="dungeon-quest-brief__line hidden">Motivation: steal the Dawn Relic and prove this run still matters.</p>
-          <p id="quest-objective" class="dungeon-quest-brief__line">Objective: reach depth 9 before your 60 seconds are spent.</p>
-        </div>
-      </div>
 
-      <!-- Compact event log -->
-      <div id="event-log-viewport" class="dungeon-log">
-        <ul id="event-log" class="dungeon-log__list"></ul>
-      </div>
-
-      <!-- Run summary (shown during run) -->
-      <div id="run-summary" class="dungeon-summary">
-        No run yet. Spend shards on upgrades, then start a run.
       </div>
     </div>
 
@@ -94,114 +156,139 @@ import ThemeToggle from '@/components/ThemeToggle.astro';
     <footer class="dungeon-controls">
       <!-- Choice cards — THE core interaction -->
       <div id="choice-list" class="dungeon-choices"></div>
-
-      <!-- Action buttons -->
-      <div class="dungeon-actions">
-        <button id="action-start-run" class="dungeon-btn dungeon-btn--primary dungeon-btn--start">
-          <span class="dungeon-btn__text">&gt; Start run</span>
-          <kbd class="dungeon-kbd">S</kbd>
-        </button>
-        <button id="action-restart-run" class="dungeon-btn dungeon-btn--secondary">
-          <span class="dungeon-btn__text">Restart</span>
-        </button>
-        <button id="action-abandon-run" class="dungeon-btn dungeon-btn--danger">
-          <span class="dungeon-btn__text">Abandon</span>
-        </button>
-        <button id="action-reset" class="dungeon-btn dungeon-btn--ghost dungeon-btn--sm">
-          <span class="dungeon-btn__text">Reset all</span>
-        </button>
-      </div>
-
-      <!-- Mobile sidebar toggle -->
-      <button
-        id="sidebar-toggle"
-        class="dungeon-btn dungeon-btn--ghost dungeon-sidebar-trigger lg:hidden"
-      >
-        Loadout &amp; Upgrades
-      </button>
     </footer>
 
-    <!-- ═══ SIDEBAR (drawer on mobile, pinned on desktop) ═══ -->
-    <aside
+    <dialog
       id="sidebar-panel"
-      class="dungeon-sidebar hidden lg:flex"
+      class="dungeon-sidebar"
+      aria-labelledby="sidebar-title"
     >
       <div class="dungeon-sidebar__inner">
         <div class="dungeon-sidebar__head">
-          <h2 class="dungeon-sidebar__title">Loadout</h2>
-          <button id="sidebar-close" class="dungeon-btn dungeon-btn--ghost dungeon-btn--sm lg:hidden">Close</button>
+          <h2 id="sidebar-title" class="dungeon-sidebar__title">Satchel</h2>
+          <button id="sidebar-close" type="button" class="dungeon-btn dungeon-btn--ghost dungeon-btn--sm" autofocus>Close</button>
         </div>
 
-        <!-- Meta -->
-        <article class="dungeon-card">
-          <h3 class="dungeon-card__heading">Meta</h3>
-          <label class="dungeon-label" for="meta-alias">Alias</label>
-          <input id="meta-alias" class="dungeon-input" maxlength="18" />
-          <div class="dungeon-meta-grid">
-            <div class="dungeon-meta-stat"><span class="dungeon-meta-stat__k">Shards</span><span id="meta-shards" class="dungeon-meta-stat__v">0</span></div>
-            <div class="dungeon-meta-stat"><span class="dungeon-meta-stat__k">Runs</span><span id="meta-runs" class="dungeon-meta-stat__v">0</span></div>
-            <div class="dungeon-meta-stat"><span class="dungeon-meta-stat__k">Wins</span><span id="meta-wins" class="dungeon-meta-stat__v">0</span></div>
-            <div class="dungeon-meta-stat"><span class="dungeon-meta-stat__k">Best</span><span id="meta-best-depth" class="dungeon-meta-stat__v">0</span></div>
-          </div>
+        <article class="dungeon-card satchel-pocket satchel-condition">
+          <h3 class="dungeon-card__heading">Nyx’s condition</h3>
+          <dl class="satchel-readouts">
+            <div><dt>Health</dt><dd id="satchel-health">—</dd></div>
+            <div class="dungeon-chip"><dt>Attack</dt><dd id="stat-atk" class="dungeon-chip__v">0</dd></div>
+            <div class="dungeon-chip"><dt>Guard</dt><dd id="stat-guard" class="dungeon-chip__v">0</dd></div>
+            <div class="dungeon-chip"><dt>Luck</dt><dd id="stat-luck" class="dungeon-chip__v">0</dd></div>
+          </dl>
         </article>
 
-        <!-- Inventory -->
-        <article class="dungeon-card">
-          <h3 class="dungeon-card__heading">Inventory</h3>
+        <article class="dungeon-card satchel-pocket satchel-inventory">
+          <h3 class="dungeon-card__heading">
+            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M5 8h14l2 5v6H3v-6Zm-2 5h18m-12 0v3h6v-3M8 8V5h8v3" />
+            </svg>
+            Inventory
+          </h3>
+          <p class="satchel-empty">The pockets are empty.</p>
           <div class="dungeon-inv-section">
-            <p class="dungeon-inv-label">Collectibles</p>
+            <h4 class="dungeon-inv-label">Keepsakes</h4>
             <ul id="inventory-collectibles" class="dungeon-inv-list"></ul>
           </div>
           <div class="dungeon-inv-section">
-            <p class="dungeon-inv-label">Consumables</p>
+            <h4 class="dungeon-inv-label">Supplies</h4>
             <ul id="inventory-consumables" class="dungeon-inv-list"></ul>
           </div>
           <div class="dungeon-inv-section">
-            <p class="dungeon-inv-label">Debuffs</p>
+            <h4 class="dungeon-inv-label">Active setbacks</h4>
             <ul id="inventory-debuffs" class="dungeon-inv-list"></ul>
           </div>
         </article>
 
-        <!-- Upgrades -->
-        <article class="dungeon-card">
-          <h3 class="dungeon-card__heading">Shard Upgrades</h3>
+        <article class="dungeon-card satchel-pocket">
+          <div class="dungeon-card__heading-row">
+            <h3 class="dungeon-card__heading">
+              <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                <path d="m12 2 7 9-7 11-7-11Zm0 0v20M5 11h14" />
+              </svg>
+              Upgrades
+            </h3>
+            <span class="satchel-shards"><strong id="meta-shards">0</strong> shards</span>
+          </div>
+          <p class="satchel-help">Spend saved shards here between runs. Upgrades apply to your next delivery.</p>
           <div id="upgrade-list" class="dungeon-upgrade-list"></div>
         </article>
 
-        <!-- Leaderboard -->
-        <article class="dungeon-card">
-          <div class="dungeon-card__heading-row">
-            <h3 class="dungeon-card__heading">Leaderboard</h3>
-            <span id="leaderboard-status" class="dungeon-card__badge">Local IndexedDB</span>
+        <details class="dungeon-card satchel-fold">
+          <summary class="dungeon-card__heading">Delivery details</summary>
+          <p>Deliver the letter to the vault on <strong id="stat-goal">Floor 9</strong>.</p>
+          <p>Relic: <span id="stat-relic">—</span></p>
+          <div class="dungeon-quest-brief">
+            <p id="quest-role" class="dungeon-quest-brief__line">You are Nyx, the Lantern Courier.</p>
+            <p id="quest-motivation" class="dungeon-quest-brief__line hidden"></p>
+            <p id="quest-objective" class="dungeon-quest-brief__line"></p>
           </div>
-          <ul id="leaderboard-list" class="dungeon-lb-list"></ul>
-        </article>
+          <div id="run-summary" class="dungeon-summary"></div>
+        </details>
 
-        <!-- Telemetry -->
-        <article class="dungeon-card">
-          <div class="dungeon-card__heading-row">
-            <h3 class="dungeon-card__heading">Telemetry</h3>
-            <button id="telemetry-reset" class="dungeon-btn dungeon-btn--ghost dungeon-btn--xs">Reset</button>
+        <details class="dungeon-card satchel-fold">
+          <summary class="dungeon-card__heading">Recent events</summary>
+          <div id="event-log-viewport" class="dungeon-log" tabindex="0" role="region" aria-label="Recent run events">
+            <ul id="event-log" class="dungeon-log__list"></ul>
           </div>
-          <div id="telemetry-summary" class="dungeon-telemetry"></div>
-        </article>
+        </details>
+
+        <details class="dungeon-card satchel-fold">
+          <summary class="dungeon-card__heading">Advanced tools</summary>
+          <div class="satchel-tools">
+            <div>
+              <label class="dungeon-label" for="meta-alias">Leaderboard name</label>
+              <input id="meta-alias" class="dungeon-input" maxlength="18" />
+              <div class="dungeon-meta-grid">
+                <div class="dungeon-meta-stat"><span class="dungeon-meta-stat__k">Runs</span><span id="meta-runs" class="dungeon-meta-stat__v">0</span></div>
+                <div class="dungeon-meta-stat"><span class="dungeon-meta-stat__k">Wins</span><span id="meta-wins" class="dungeon-meta-stat__v">0</span></div>
+                <div class="dungeon-meta-stat"><span class="dungeon-meta-stat__k">Best floor</span><span id="meta-best-depth" class="dungeon-meta-stat__v">0</span></div>
+              </div>
+            </div>
+            <details>
+              <summary>Leaderboard <span id="leaderboard-status" class="dungeon-card__badge">Stored on this device</span></summary>
+              <ul id="leaderboard-list" class="dungeon-lb-list"></ul>
+            </details>
+            <details>
+              <summary>Telemetry</summary>
+              <div id="telemetry-summary" class="dungeon-telemetry"></div>
+              <button id="telemetry-reset" class="dungeon-btn dungeon-btn--ghost">Reset telemetry</button>
+            </details>
+            <div class="dungeon-actions">
+              <button id="action-restart-run" class="dungeon-btn dungeon-btn--secondary">Restart</button>
+              <button id="action-abandon-run" class="dungeon-btn dungeon-btn--danger">Abandon</button>
+              <button id="action-reset" class="dungeon-btn dungeon-btn--ghost">Reset all</button>
+              <ThemeToggle />
+            </div>
+          </div>
+        </details>
       </div>
-    </aside>
+    </dialog>
 
-    <!-- ═══ RECAP OVERLAY (modal after run ends) ═══ -->
-    <div id="recap-panel" class="dungeon-recap-overlay hidden">
-      <div class="dungeon-recap-overlay__backdrop"></div>
+    <section id="recap-panel" class="dungeon-recap-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="recap-title">
+      <div class="dungeon-recap-overlay__backdrop" aria-hidden="true"></div>
       <div class="dungeon-recap-overlay__card">
-        <p id="recap-title" class="dungeon-recap-overlay__title">Run recap</p>
+        <p class="dungeon-recap-overlay__postmark">
+          <svg viewBox="0 0 27 18" width="27" height="18" fill="none" stroke="currentColor" stroke-width="1.2" aria-hidden="true">
+            <path d="M1 4c4 0 4-2 8-2s4 2 8 2 4-2 9-2M1 9c4 0 4-2 8-2s4 2 8 2 4-2 9-2M1 14c4 0 4-2 8-2s4 2 8 2 4-2 9-2" />
+          </svg>
+          Delivery receipt
+        </p>
+        <h2 id="recap-title" class="dungeon-recap-overlay__title">Run recap</h2>
         <ul id="recap-list" class="dungeon-recap-overlay__list"></ul>
-        <button class="dungeon-btn dungeon-btn--primary dungeon-recap-overlay__dismiss">&gt; Continue</button>
+        <button type="button" class="dungeon-btn dungeon-btn--primary dungeon-recap-overlay__dismiss">
+          Continue to the post <span aria-hidden="true">→</span>
+        </button>
       </div>
-    </div>
+    </section>
   </div>
 
   <style is:global>
+    body:has(#dungeon-root) astro-dev-toolbar { display: none; }
+
     /* ═══════════════════════════════════════
-       BORED DUNGEON — terminal roguelite UI
+       NYX — dungeon HUD
        ═══════════════════════════════════════ */
 
     .dungeon-shell {
@@ -233,17 +320,6 @@ import ThemeToggle from '@/components/ThemeToggle.astro';
       --dungeon-combat-fg: color-mix(in srgb, var(--destructive) 80%, var(--foreground));
       --dungeon-buff: #6a5abc;
       --dungeon-buff-fg: #5a4aac;
-    }
-
-    @media (min-width: 1024px) {
-      .dungeon-shell {
-        grid-template-columns: 1fr 20rem;
-        grid-template-rows: auto 1fr auto;
-      }
-      .dungeon-header { grid-column: 1; }
-      .dungeon-stage { grid-column: 1; }
-      .dungeon-controls { grid-column: 1; }
-      .dungeon-sidebar { grid-column: 2; grid-row: 1 / -1; }
     }
 
     /* ─── HEADER (HUD) ─── */
@@ -646,56 +722,134 @@ import ThemeToggle from '@/components/ThemeToggle.astro';
     }
 
     /* ─── SIDEBAR ─── */
+    #dungeon-root .dungeon-sidebar__head #sidebar-close {
+      display: inline-flex;
+    }
     .dungeon-sidebar {
-      flex-direction: column;
-      overflow-y: auto;
-      border-left: 1px solid var(--border);
-      background: var(--background);
+      position: fixed;
+      inset: .6rem .65rem .6rem auto;
+      margin: 0;
+      width: min(25rem, calc(100% - 1.3rem));
+      max-width: none;
+      height: auto;
+      max-height: calc(100dvh - 1.2rem);
+      overflow: auto;
+      overscroll-behavior: contain;
+      --background: #31241d;
+      --foreground: #fff0d3;
+      --muted-foreground: #e0c599;
+      --secondary-foreground: #ffe0a2;
+      --accent: #ffce85;
+      --border: #8d6347;
+      --card: #493328;
+      background: repeating-linear-gradient(86deg, #f8c08f04 0 1px, transparent 1px 5px),
+        radial-gradient(ellipse at 38% 0, #835935, #35261f 64%);
+      color: var(--foreground);
+      border: 2px solid #9a6f45;
+      border-radius: 1.25rem .55rem .65rem 1.1rem;
+      box-shadow: inset 0 0 0 3px #261815, 0 .85rem 3rem #0009;
       scrollbar-width: thin;
       scrollbar-color: var(--border) transparent;
     }
-    @media (max-width: 1023px) {
-      .dungeon-sidebar {
-        position: fixed;
-        inset-inline: 0;
-        bottom: 3rem;
-        max-height: 72vh;
-        z-index: 40;
-        border: 1px solid var(--border);
-        border-radius: var(--radius-lg);
-        background: var(--background);
-        overflow-y: auto;
-      }
-      .dungeon-sidebar.hidden { display: none; }
-    }
-    @media (min-width: 1024px) {
-      .dungeon-sidebar {
-        display: flex !important;
-        height: 100%;
-      }
-    }
-
+    .dungeon-sidebar::backdrop { background: rgb(9 12 13 / 68%); }
     .dungeon-sidebar__inner {
-      padding: 0.75rem;
+      min-height: 100%;
+      padding: 0 .85rem .85rem;
       display: flex;
       flex-direction: column;
-      gap: 0.625rem;
+      gap: .55rem;
+      margin-inline: .32rem;
+      border-inline: 1px dashed #cb9a6b80;
     }
     .dungeon-sidebar__head {
+      position: sticky;
+      z-index: 1;
+      top: 0;
       display: flex;
       align-items: center;
       justify-content: space-between;
+      padding: .8rem 0 .65rem;
+      background: linear-gradient(90deg, #67462f, #4a3226);
+      box-shadow: 0 .2rem .6rem #372719a6;
+      border-bottom: 1px dashed #dda87591;
     }
     .dungeon-sidebar__title {
-      font-size: 0.75rem;
-      text-transform: uppercase;
-      letter-spacing: 0.25em;
-      color: var(--muted-foreground);
+      font: 500 1.9rem/1 Georgia, serif;
+      color: #ffdb9c;
       margin: 0;
     }
-    .dungeon-sidebar-trigger {
-      width: 100%;
-      text-align: center;
+    .dungeon-sidebar__head #sidebar-close {
+      min-height: 2.45rem;
+      padding: .4rem .7rem;
+      color: #fff0d5;
+      background: linear-gradient(#694631, #4e3226);
+      border-color: #bf9265;
+      font-size: .88rem;
+    }
+    .dungeon-sidebar :is(.satchel-pocket, .satchel-fold) {
+      padding: .7rem .75rem;
+      border: 1px dashed #bd8c628c;
+      border-radius: .55rem;
+      background: linear-gradient(#5e412da0, #3c2b24c2);
+    }
+    .dungeon-sidebar .dungeon-card__heading {
+      margin: 0 0 .35rem;
+      font: 500 1.12rem/1.2 Georgia, serif;
+      text-transform: none;
+      letter-spacing: 0;
+      color: #ffdfaa;
+    }
+    .dungeon-sidebar :is(h3.dungeon-card__heading, .satchel-readouts) {
+      display: flex;
+      align-items: center;
+      gap: .4rem;
+    }
+    .dungeon-sidebar .dungeon-card__heading svg {
+      width: 1.1rem;
+      height: 1.1rem;
+      color: #ecc08a;
+    }
+    .dungeon-sidebar .satchel-readouts {
+      justify-content: space-between;
+      gap: .2rem;
+    }
+    .satchel-readouts > div {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      font-size: .86rem;
+      color: #edcea4;
+    }
+    .satchel-readouts dd {
+      color: #fff0d3;
+      font: 600 1.43rem/1.3 Georgia, serif;
+      font-variant-numeric: tabular-nums;
+    }
+    #dungeon-root[data-phase="menu"] .satchel-condition,
+    .satchel-inventory:has(.dungeon-inv-row) .satchel-empty,
+    .satchel-inventory .dungeon-inv-section:not(:has(.dungeon-inv-row)) { display: none; }
+    .dungeon-sidebar :is(.satchel-help, .satchel-empty, .dungeon-inv-row, .dungeon-upgrade-row__desc) { font-size: .9rem; }
+    .dungeon-sidebar .satchel-help { margin-bottom: .65rem; }
+    .satchel-shards { white-space: nowrap; color: #ffdc9b; font-size: .9rem; }
+    .dungeon-sidebar .dungeon-upgrade-list { gap: .4rem; }
+    .dungeon-sidebar .dungeon-upgrade-row {
+      background: #291d19a0;
+      border: 1px solid #bc906552;
+      padding: .5rem;
+    }
+    .dungeon-sidebar .dungeon-upgrade-row__title { font-size: 1rem; }
+    .dungeon-sidebar .dungeon-upgrade-row .dungeon-btn { font-size: .86rem; min-height: 2.2rem; }
+    .satchel-fold summary { cursor: pointer; }
+    .satchel-tools { display: grid; gap: .65rem; }
+    .satchel-tools .dungeon-input { font-size: 1rem; background: #2c201a; }
+    @media (max-width: 700px) {
+      .dungeon-sidebar {
+        inset: auto .35rem 0;
+        width: calc(100% - .7rem);
+        max-height: 90dvh;
+        border-radius: .9rem .9rem 0 0;
+      }
     }
 
     /* ─── SIDEBAR CARDS ─── */
@@ -811,52 +965,147 @@ import ThemeToggle from '@/components/ThemeToggle.astro';
       gap: 0.125rem;
     }
 
-    /* ─── RECAP OVERLAY ─── */
+    #dungeon-root:has(#recap-panel:not(.hidden)) > :is(.dungeon-header, .dungeon-stage, .dungeon-controls, #nyx-replay) {
+      visibility: hidden;
+    }
     .dungeon-recap-overlay {
       position: fixed;
       inset: 0;
       z-index: 50;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 1rem;
+      isolation: isolate;
+      display: grid;
+      justify-items: end;
+      align-items: safe center;
+      overflow: auto;
+      overscroll-behavior: contain;
+      background: #051d25;
+      color: #fff1d2;
+      background-image: linear-gradient(90deg, transparent 26%, #07181ec2 48%, #07181ef2 74%),
+        url('/nyx-return.webp'), url('/nyx-post.webp');
+      background-position: center, 34% center, 30% center;
+      background-size: cover;
+      background-repeat: no-repeat;
     }
     .dungeon-recap-overlay.hidden { display: none; }
+    .dungeon-recap-overlay[data-victory="true"] {
+      background-image: linear-gradient(90deg, transparent 26%, #271920af 50%, #241920ed 80%),
+        url('/nyx-dawn.webp'), url('/nyx-post.webp');
+      background-position: center, 44% center, 30% center;
+    }
     .dungeon-recap-overlay__backdrop {
       position: absolute;
       inset: 0;
-      background: rgba(0, 0, 0, 0.8);
+      z-index: -1;
+      background: linear-gradient(0deg, #03141caa, transparent 38%);
     }
     .dungeon-recap-overlay__card {
-      position: relative;
-      border: 1px solid var(--accent);
-      border-radius: var(--radius-lg);
-      background: var(--background);
-      padding: 1.25rem 1.5rem;
-      max-width: 24rem;
-      width: 100%;
-      animation: recap-enter 0.25s ease-out;
-      box-shadow: 0 0 40px rgba(196, 162, 78, 0.08);
+      width: min(40%, 34rem);
+      margin-right: clamp(1.25rem, 5vw, 7rem);
+      padding-block: 1.75rem;
+      animation: recap-enter 0.3s ease-out;
+      text-shadow: 0 2px 12px #03151c;
+    }
+    .dungeon-recap-overlay__postmark {
+      display: inline-flex;
+      align-items: center;
+      gap: .45rem;
+      width: max-content;
+      padding: .3rem .55rem;
+      border: 1px solid currentColor;
+      border-radius: .2rem;
+      transform: rotate(-4deg);
+      font: 700 .71rem/1.5 system-ui, sans-serif;
+      letter-spacing: .13em;
+      text-transform: uppercase;
+      color: #ffd180;
+      margin-bottom: .85rem;
     }
     .dungeon-recap-overlay__title {
-      font-size: 0.875rem;
-      font-weight: 600;
-      margin: 0 0 0.5rem;
-      color: var(--accent);
-      text-transform: uppercase;
-      letter-spacing: 0.06em;
+      font: 500 clamp(2.35rem, 5vw, 4.65rem)/.98 Georgia, serif;
+      letter-spacing: -.055em;
+      margin: 0 0 .7rem;
+      color: #ffe0a2;
+      overflow-wrap: anywhere;
     }
     .dungeon-recap-overlay__list {
       list-style: none;
       margin: 0;
       padding: 0;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(7rem, 1fr));
+      gap: .4rem .8rem;
+    }
+    .dungeon-recap-story {
+      grid-column: 1 / -1;
+      margin-bottom: .3rem;
+      max-width: 39ch;
+      font: clamp(1.02rem, 1.9vw, 1.3rem)/1.45 Georgia, serif;
+      color: #fff1d2;
+    }
+    .dungeon-recap-overlay__list .dungeon-recap-item {
       display: flex;
       flex-direction: column;
-      gap: 0.125rem;
+      border-top: 1px dashed #bb90618f;
+      padding-top: .33rem;
     }
-    .dungeon-recap-overlay__dismiss {
-      margin-top: 0.75rem;
-      width: 100%;
+    .dungeon-recap-item span {
+      font: .78rem/1.3 system-ui, sans-serif;
+      color: #ecd3a8;
+    }
+    .dungeon-recap-item strong {
+      font: 500 1.35rem/1.25 Georgia, serif;
+      font-variant-numeric: tabular-nums;
+      color: #fff0c7;
+    }
+    .dungeon-recap-item--wide { grid-column: 1 / -1; }
+    .dungeon-recap-item--wide strong { font-size: 1rem; }
+    #dungeon-root .dungeon-recap-overlay__dismiss {
+      width: max-content;
+      min-height: 2.75rem;
+      margin-top: 1rem;
+      padding: .55rem .85rem;
+      border: 1px solid #d5aa76;
+      border-radius: .25rem;
+      background: #291e19;
+      color: #ffe3af;
+      font: bold 1rem Georgia, serif;
+      text-shadow: none;
+    }
+    #dungeon-root .dungeon-recap-overlay__dismiss:hover { background: #543526; }
+    @media (max-aspect-ratio: 6/5), (max-width: 720px) and (orientation: portrait) {
+      .dungeon-recap-overlay {
+        justify-items: center;
+        align-items: end;
+        background-image: linear-gradient(0deg, #051d25 10%, #051d25cf 48%, transparent 82%),
+          url('/nyx-return.webp'), url('/nyx-post.webp');
+        background-position: 0 0, 29% top, 31% top;
+        background-size: 100% 100%, auto 75svh, auto 75svh;
+      }
+      .dungeon-recap-overlay[data-victory="true"] {
+        background-color: #271b20;
+        background-image: linear-gradient(0deg, #271b20 12%, #271b20bf 45%, #271b2022 72%, transparent),
+          url('/nyx-dawn.webp'), url('/nyx-post.webp');
+        background-position: 0 0, 44% top, 31% top;
+        background-size: 100% 100%, auto 75svh, auto 75svh;
+      }
+      .dungeon-recap-overlay__card {
+        width: min(100% - 2rem, 34rem);
+        margin: 0;
+        padding: min(44svh, 24rem) 0 max(1.35rem, env(safe-area-inset-bottom));
+      }
+    }
+
+    @media (orientation: landscape) and (max-height: 440px) {
+      .dungeon-recap-overlay__card {
+        width: min(49%, 28rem);
+        margin-right: clamp(.55rem, 3vw, 2rem);
+        padding-block: .6rem;
+      }
+      .dungeon-recap-overlay__postmark { margin-bottom: .45rem; }
+      .dungeon-recap-overlay__title { font-size: clamp(1.7rem, 6vw, 3rem); margin-bottom: .45rem; }
+      .dungeon-recap-story { font-size: 1rem; line-height: 1.3; }
+      .dungeon-recap-overlay__list { grid-template-columns: repeat(auto-fit, minmax(5.5rem, 1fr)); gap: .3rem .55rem; }
+      #dungeon-root .dungeon-recap-overlay__dismiss { margin-top: .5rem; }
     }
 
     @keyframes recap-enter {
@@ -1000,11 +1249,487 @@ import ThemeToggle from '@/components/ThemeToggle.astro';
         transition-duration: 0.01ms !important;
       }
     }
+    #dungeon-root[hidden], #nyx-cover[hidden] { display: none; }
+    :is(#nyx-cover, #nyx-replay) {
+      position: relative;
+      isolation: isolate;
+      min-height: 100dvh;
+      min-height: 100svh;
+      display: grid;
+      align-items: center;
+      justify-items: end;
+      overflow: clip;
+      background: #051d25;
+      color: #fff1d2;
+      font: clamp(1rem, 1.6vw, 1.2rem)/1.5 Georgia, serif;
+    }
+    :is(#nyx-cover, #nyx-replay) {
+      --post-width: max(100%, 220svh);
+      --post-height: max(100%, 45.51vw);
+      --lantern-x: calc(30% + .039 * var(--post-width));
+      --lantern-y: calc(50% + .095 * var(--post-height));
+      --letter-y: calc(50% + .33 * var(--post-height));
+    }
+    :is(#nyx-cover, #nyx-replay) .nyx-cover__art {
+      width: var(--post-width);
+      height: var(--post-height);
+    }
+    .nyx-cover__art {
+      position: absolute;
+      z-index: -2;
+      inset: 50% auto auto 30%;
+      width: max(100%, 220svh);
+      height: max(100%, 45.51vw);
+      transform: translate(-30%, -50%);
+      background: url('/nyx-post.webp') center / 100% 100% no-repeat;
+    }
+    :is(#nyx-cover, #nyx-replay)::after {
+      content: '';
+      position: absolute;
+      z-index: -1;
+      inset: 0;
+      pointer-events: none;
+      background: linear-gradient(90deg, transparent 39%, #04182025 58%, #03141c97 100%),
+        linear-gradient(0deg, #03141c80, transparent 28%);
+    }
+    #nyx-cover::after {
+      background: linear-gradient(90deg, transparent 37%, #04182049 52%, #031619d9 67%, #03141cb3 100%),
+        linear-gradient(0deg, #03141c60, transparent 26%);
+    }
+    .nyx-cover__glow {
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(ellipse at 34% 59%, #ffe5a0be, #ffa54438 5%, transparent 13%);
+      mix-blend-mode: screen;
+      animation: nyx-lantern 5.2s ease-in-out infinite alternate;
+    }
+    .nyx-cover__dust {
+      position: absolute;
+      left: 22%;
+      top: 32%;
+      width: 29%;
+      height: 45%;
+      background: radial-gradient(circle at 18% 44%, #ffda81d9 0 1px, transparent 2px),
+        radial-gradient(circle at 52% 55%, #ffda81bd 0 1px, transparent 2px),
+        radial-gradient(circle at 68% 32%, #ffdda9c2 0 1px, transparent 2px),
+        radial-gradient(circle at 80% 75%, #ffda81a8 0 1px, transparent 2px),
+        radial-gradient(circle at 41% 22%, #ffeabd99 0 1px, transparent 2px);
+      animation: nyx-dust 9s linear infinite;
+    }
+    @keyframes nyx-lantern {
+      0%, 40% { opacity: .38; }
+      26%, 73% { opacity: .88; }
+      100% { opacity: .58; }
+    }
+    @keyframes nyx-dust {
+      0% { opacity: 0; transform: translateY(1.5rem); }
+      27%, 66% { opacity: .75; }
+      100% { opacity: 0; transform: translate(1rem, -2.5rem); }
+    }
+    .nyx-cover__copy {
+      width: min(42%, 36rem);
+      margin-right: clamp(1.4rem, 6vw, 8rem);
+      padding-block: 2rem;
+      text-shadow: 0 2px 12px #03151c;
+    }
+    #nyx-cover .nyx-cover__copy {
+      width: min(36%, 35rem);
+      margin-right: clamp(1.75rem, 5vw, 7.5rem);
+    }
+    :is(#nyx-cover h1, #nyx-replay h2) {
+      font: 500 clamp(4.5rem, 10.4vw, 10rem)/.87 Georgia, serif;
+      letter-spacing: -.075em;
+      margin: .2em 0 .22em;
+      color: inherit;
+    }
+    #nyx-cover h1 span {
+      display: block;
+      margin-top: .55em;
+      font-size: .29em;
+      letter-spacing: -.027em;
+      line-height: 1.1;
+      color: #ffe0a2;
+    }
+    :is(#nyx-cover, #nyx-replay) .postmark, #lantern-status {
+      font: 700 .71rem/1.5 system-ui, sans-serif;
+      letter-spacing: .16em;
+      text-transform: uppercase;
+      color: #ffd180;
+    }
+    :is(#lend-minute, #nyx-replay #action-start-run) {
+      display: block;
+      margin: 1.6rem 0 1.1rem;
+      padding: .8rem 1.35rem;
+      background: linear-gradient(#ffe1a0, #efb85c);
+      color: #162828;
+      border: 1px solid #ffe4a8;
+      border-radius: .3rem;
+      font: bold 1.08rem Georgia, serif;
+      cursor: pointer;
+      box-shadow: 0 .25rem 1.5rem #ffac4d36, 0 2px #8f4d28;
+    }
+    :is(#lend-minute, #nyx-replay #action-start-run):hover { background: #ffebba; }
+    #nyx-cover #lend-minute {
+      position: static;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: .55rem;
+      min-height: 3.05rem;
+      margin-bottom: .75rem;
+      padding: .5rem .85rem;
+      border: 1px solid #eecc88;
+      border-radius: 2rem;
+      background: linear-gradient(#715033, #39281f);
+      box-shadow: inset 0 0 0 2px #452f25, 0 2px #201916, 0 0 1.5rem #ffb84c36;
+      color: #ffe4a6;
+      font-size: clamp(1rem, 1.8vw, 1.2rem);
+      text-shadow: 0 1px 2px #24170e;
+    }
+    #nyx-cover #lend-minute:is(:hover, :focus-visible) {
+      background: linear-gradient(#85623c, #4a3123);
+      color: #fff2c8;
+    }
+    #lend-minute:focus-visible { outline: 2px solid #ffe2a2; outline-offset: 4px; }
+    #lend-minute .nyx-invitation__arrow { padding-right: .18rem; }
+    #lend-minute::before,
+    #lend-minute::after,
+    #nyx-replay #action-start-run::after {
+      content: '';
+      position: absolute;
+      left: var(--lantern-x);
+      top: var(--lantern-y);
+      width: clamp(2.7rem, 6vw, 4.25rem);
+      height: clamp(2.7rem, 6vw, 4.25rem);
+      translate: -50% -50%;
+      border-radius: 50%;
+      background: radial-gradient(circle at center, #ffdb8455, #ffba4326 42%, transparent 68%);
+      cursor: pointer;
+      animation: nyx-lantern 4s ease-in-out infinite alternate;
+    }
+    #lend-minute::after,
+    #nyx-replay #action-start-run::after {
+      top: var(--letter-y);
+      background: radial-gradient(circle at center, #ffde8650, #ffbc472e 37%, transparent 68%);
+      animation-delay: -1.6s;
+    }
+    #lend-minute:is(:hover, :focus-visible)::before,
+    #lend-minute:is(:hover, :focus-visible)::after { box-shadow: inset 0 0 0 1px #ffdb8766; }
+    #nyx-replay #action-start-run span[aria-hidden] { margin-left: .65rem; }
+    #nyx-cover a {
+      display: table;
+      width: max-content;
+      padding-block: .5rem;
+      font: .85rem system-ui, sans-serif;
+      color: #e7e1d3;
+      text-decoration: underline;
+      text-underline-offset: .22em;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .nyx-cover__glow, .nyx-cover__dust, #lend-minute::before, #lend-minute::after, #nyx-replay #action-start-run::after { animation: none; }
+      .nyx-cover__glow { opacity: .48; }
+      .nyx-cover__dust { opacity: .45; }
+    }
+    .nyx-scene {
+      background: #042431 url('/nyx-post.webp') left 52% / auto 100% no-repeat;
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      padding-right: 4%;
+      flex: 1 1 28vh;
+      min-height: 6rem;
+      border-radius: .6rem;
+    }
+    #lantern-status { max-width: 45%; text-align: right; text-shadow: 0 1px 5px #00131b; }
+    .dungeon-stage { overflow-y: auto; }
+    #dungeon-root .dungeon-header {
+      position: relative;
+      z-index: 3;
+      flex: none;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) max-content;
+      align-items: center;
+      gap: .35rem clamp(.4rem, 3vw, 1.5rem);
+      padding: .2rem clamp(.45rem, 2vw, 1.3rem);
+      border-bottom: 1px solid #aa855251;
+      background: radial-gradient(ellipse at 18% 0, #3e352850, transparent 56%), #101e22;
+    }
+    #dungeon-root .dungeon-header__readouts,
+    #dungeon-root .dungeon-header .dungeon-stats {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: .2rem clamp(.4rem, 2.4vw, 1.45rem);
+    }
+    #dungeon-root .dungeon-header .dungeon-stats { flex: 0 1 auto; }
+    #dungeon-root .dungeon-header__gold { gap: .13rem; color: #ffce78; }
+    #dungeon-root .dungeon-header__actions {
+      width: auto;
+      display: flex;
+      gap: clamp(.15rem, 1vw, .65rem);
+      justify-content: flex-end;
+    }
+    #dungeon-root .dungeon-header__actions :is(.dungeon-header__icon, .dungeon-header__exit) {
+      position: relative;
+      min-height: 2.25rem;
+      padding: .18rem .3rem;
+      border: 1px solid transparent;
+      border-radius: .26rem;
+      background: transparent;
+      color: #f0dfb9;
+      font: .85rem Georgia, serif;
+      white-space: nowrap;
+    }
+    #dungeon-root .dungeon-header__actions #sidebar-toggle { display: inline-flex; }
+    #dungeon-root .dungeon-header__actions .dungeon-header__icon { min-width: 2.25rem; }
+    #dungeon-root #nyx-sound:empty { display: none; }
+    #dungeon-root .dungeon-header__actions :is(.dungeon-header__icon, .dungeon-header__exit):is(:hover, :focus-visible) {
+      border-color: #b3935777;
+      background: #93734533;
+      color: #ffe3a2;
+    }
+    .dungeon-header__tooltip {
+      position: absolute;
+      inset: calc(100% + .26rem) auto auto 50%;
+      translate: -50% 0;
+      z-index: 1;
+      visibility: hidden;
+      padding: .25rem .4rem;
+      border: 1px solid #9a7646;
+      border-radius: .2rem;
+      background: #112128;
+      color: #ffeaca;
+      pointer-events: none;
+    }
+    .dungeon-header__icon:focus-visible .dungeon-header__tooltip { visibility: visible; }
+    @media (hover: hover) {
+      .dungeon-header__icon:hover .dungeon-header__tooltip { visibility: visible; }
+    }
+    #dungeon-root .dungeon-header .bored-delivery-log__new {
+      position: absolute;
+      top: -.05rem;
+      right: -.28rem;
+      margin: 0;
+      padding: .04rem .2rem;
+      border-radius: .18rem;
+      background: #e8bc72;
+      color: #162828;
+      font: 700 .59rem/1.2 system-ui, sans-serif;
+    }
+    #dungeon-root .dungeon-vitals {
+      display: flex;
+      align-items: center;
+      margin: 0;
+      gap: clamp(.34rem, 1.4vw, .95rem);
+    }
+    #dungeon-root .dungeon-bar {
+      display: grid;
+      gap: .13rem;
+      min-width: clamp(2.4rem, 7vw, 5rem);
+      color: #ffd180;
+    }
+    #dungeon-root .dungeon-bar--hp { color: #ffa08f; }
+    #dungeon-root .dungeon-bar__label {
+      align-items: center;
+      min-width: max-content;
+      color: inherit;
+    }
+    #dungeon-root .dungeon-bar__track {
+      width: 100%;
+      height: .19rem;
+      background: #f7e2a62b;
+    }
+    #dungeon-root .dungeon-bar--timer .dungeon-bar__fill { background: linear-gradient(90deg, #c17f32, #ffdb86); }
+    #dungeon-root .dungeon-bar--timer .dungeon-bar__fill:is([data-urgent="true"], [data-critical="true"]) { background: #ef7859; }
+    #dungeon-root .dungeon-header :is(.dungeon-stats, .dungeon-bar__value, .dungeon-bar__unit) {
+      font-size: .88rem;
+    }
+    #dungeon-root .dungeon-header > p { display: none; }
+    @media (max-width: 350px) {
+      #dungeon-root .dungeon-header__actions .dungeon-header__icon {
+        min-width: 2rem;
+        padding-inline: .2rem;
+      }
+      #dungeon-root .dungeon-header__actions .dungeon-header__exit { padding-inline: .23rem; }
+      #dungeon-root .dungeon-header__floor {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+      }
+    }
+    #dungeon-root:not([data-phase="transition"]):not([data-room="merchant"]):not([data-room="rest"]):not([data-room="shrine"]):not([data-room="lore"]) #lantern-status {
+      display: none;
+    }
+    #dungeon-root #lantern-status { font-size: .8rem; }
+    #nyx-replay { display: none; }
+    #dungeon-root[data-phase="menu"] #nyx-replay { display: grid; flex: none; min-height: 100dvh; }
+    #dungeon-root[data-phase="menu"] .dungeon-header {
+      position: absolute;
+      inset: max(.4rem, env(safe-area-inset-top)) 0 auto;
+      background: transparent;
+      border: 0;
+    }
+    #dungeon-root[data-phase="menu"] .dungeon-header__actions { grid-column: 2; }
+    #dungeon-root[data-phase="menu"] #sidebar-toggle .dungeon-header__tooltip {
+      position: static;
+      visibility: visible;
+      translate: none;
+      padding: 0;
+      border: 0;
+      background: none;
+    }
+    #dungeon-root[data-phase="menu"] .dungeon-header__actions .dungeon-btn { background: #101e22e3; }
+    #dungeon-root[data-phase="menu"] :is(.dungeon-header__readouts, .dungeon-stage, .dungeon-controls) {
+      display: none;
+    }
+    #nyx-replay h2 {
+      font-size: clamp(2.6rem, 5vw, 4.4rem);
+      line-height: .96;
+      letter-spacing: -.05em;
+    }
+    #nyx-replay .nyx-cover__copy { padding-top: 4rem; }
+    #nyx-replay #action-start-run {
+      position: static;
+      display: inline-flex;
+      gap: .55rem;
+      min-height: 3.2rem;
+      padding: .4rem .75rem;
+      border: 1px solid #cfa574;
+      border-radius: .25rem;
+      background: #39281e;
+      color: #ffe4ab;
+      box-shadow: inset 0 0 0 2px #291b16, 0 .2rem .65rem #0007;
+    }
+    #nyx-replay #action-start-run:is(:hover, :focus-visible) {
+      background: #60432d;
+      color: #fff0c7;
+    }
+    #dungeon-root .dungeon-sidebar .dungeon-quest-brief,
+    #dungeon-root .dungeon-sidebar #run-summary {
+      display: block;
+    }
+    #dungeon-root .dungeon-sidebar .dungeon-log {
+      max-height: 12rem;
+    }
+    @media (max-aspect-ratio: 6/5), (max-width: 720px) and (orientation: portrait) {
+      :is(#nyx-cover, #nyx-replay) {
+        align-items: end;
+        justify-items: center;
+      }
+      :is(#nyx-cover, #nyx-replay) {
+        --post-width: max(100%, 136.4svh);
+        --post-height: max(62svh, 45.51vw);
+        --lantern-x: calc(31% + .029 * var(--post-width));
+        --lantern-y: calc(.595 * var(--post-height));
+        --letter-y: calc(.83 * var(--post-height));
+      }
+      .nyx-cover__art {
+        top: 0;
+        left: 31%;
+        width: max(100%, 156svh);
+        height: max(71svh, 45.51vw);
+        transform: translateX(-31%);
+      }
+      :is(#nyx-cover, #nyx-replay)::after {
+        background: linear-gradient(0deg, #051d25 13%, #051d25 26%, #051d251f 60%),
+          radial-gradient(ellipse at 50% 35%, transparent 22%, #04182170);
+      }
+      .nyx-cover__copy {
+        width: min(100% - 2rem, 35rem);
+        margin: 0;
+        padding: 45svh 0 max(3.35rem, env(safe-area-inset-bottom));
+        text-align: center;
+      }
+      #nyx-cover .nyx-cover__copy {
+        width: min(100% - 2rem, 34rem);
+        margin: 0;
+        padding-top: 49svh;
+      }
+      #nyx-cover .nyx-cover__copy .postmark { display: none; }
+      #nyx-cover a { margin-inline: auto; }
+      #nyx-cover h1 { font-size: clamp(4.3rem, 15vw, 7rem); }
+      #nyx-replay h2 { font-size: clamp(2.6rem, 8vw, 4.4rem); }
+      #nyx-replay .nyx-cover__copy { padding-top: clamp(10rem, 39svh, 31rem); }
+      #nyx-cover h1 span { font-size: .32em; }
+      :is(#lend-minute, #nyx-replay #action-start-run) { margin: 1rem auto .65rem; }
+    }
+    @media (orientation: portrait) and (max-height: 640px) {
+      :is(#nyx-cover, #nyx-replay) {
+        --post-width: max(100%, 117svh);
+        --post-height: max(53.2svh, 45.51vw);
+      }
+      :is(#nyx-cover, #nyx-replay) .nyx-cover__copy {
+        width: min(100% - 1.5rem, 34rem);
+        margin: 0;
+        padding: 45svh 0 max(.85rem, env(safe-area-inset-bottom));
+      }
+      #nyx-cover h1 { font-size: clamp(3.2rem, 14vw, 4.65rem); }
+      #nyx-cover #lend-minute,
+      #nyx-replay #action-start-run { margin: .65rem auto .3rem; }
+    }
+    @media (orientation: landscape) and (max-height: 440px) {
+      :is(#nyx-cover, #nyx-replay) {
+        align-items: center;
+        justify-items: end;
+      }
+      :is(#nyx-cover, #nyx-replay) .nyx-cover__copy {
+        width: min(46%, 28rem);
+        margin: 0 clamp(.55rem, 4vw, 2rem) 0 0;
+        padding: .5rem 0;
+        text-align: left;
+        font-size: 1rem;
+        line-height: 1.25;
+      }
+      #nyx-replay .nyx-cover__copy { padding-top: 2.45rem; }
+      #nyx-cover h1,
+      #nyx-replay h2 {
+        font-size: clamp(2.5rem, 7.5vw, 4.5rem);
+        margin: .12em 0 .2em;
+      }
+      #nyx-cover h1 span { font-size: max(.33em, 1rem); margin-top: .35em; }
+      #nyx-cover #lend-minute,
+      #nyx-replay #action-start-run {
+        min-height: 2.75rem;
+        margin: .6rem 0 .15rem;
+        padding-inline: .62rem;
+        font-size: 1rem;
+      }
+      #lend-minute span:not([aria-hidden]),
+      #action-start-run span:not([aria-hidden]) { text-wrap: balance; }
+      #nyx-cover a { margin-inline: 0; padding-block: .4rem; }
+    }
+
   </style>
+
+  <script>
+    document.addEventListener('astro:page-load', () => {
+      const health = document.getElementById('stat-hp');
+      const satchelHealth = document.getElementById('satchel-health');
+      if (!health || !satchelHealth) return;
+
+      const syncHealth = () => {
+        if (satchelHealth.textContent !== health.textContent) {
+          satchelHealth.textContent = health.textContent;
+        }
+      };
+      const observer = new MutationObserver(syncHealth);
+      observer.observe(health, { childList: true, characterData: true, subtree: true });
+      syncHealth();
+      document.addEventListener('astro:before-swap', () => observer.disconnect(), { once: true });
+    });
+  </script>
 
   <script>
     import { initBoredDungeonGame } from '@/lib/bored-dungeon/game';
 
-    initBoredDungeonGame();
+    document.addEventListener('astro:page-load', () => {
+      const root = document.getElementById('dungeon-root');
+      if (!root || root.dataset.initialized) return;
+      root.dataset.initialized = 'true';
+      initBoredDungeonGame();
+    });
   </script>
 </Base>
