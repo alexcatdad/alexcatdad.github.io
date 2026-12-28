@@ -7,12 +7,15 @@ Personal portfolio at [escu.dev](https://escu.dev/).
 The homepage, [/work](https://escu.dev/work), print and Markdown views, and
 [/open-source](https://escu.dev/open-source) share the public
 [JSON Resume release](https://github.com/alexcatdad/alexcatdad/releases).
-The open-source list includes projects with GitHub repository URLs.
+The portfolio introduction and selection of featured projects live in
+`src/pages/index.astro`. Project names, descriptions and repository links come
+from the release. The open-source list includes every project with a GitHub
+repository URL. Work entries without a confirmed end show only their start date.
 
 To adopt a release, run the following from the portfolio checkout with the chosen tag.
 
 ```sh
-bun run resume:sync resume-v1.0.1
+bun run resume:sync resume-v1.0.2
 bun run build
 bunx playwright test
 ```

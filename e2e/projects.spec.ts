@@ -3,6 +3,24 @@ import resume from '../src/content/resume/alex.json';
 
 const publicProjects = resume.projects.flatMap(({ name, url }) => (url ? [{ name, url }] : []));
 
+test('homepage features three projects from the complete directory', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.goto('/');
+  const featured = page.getByRole('region', { name: 'Selected projects' });
+  await expect(featured.getByRole('article')).toHaveCount(3);
+  for (const name of ['Scratchpad', 'Paw Proxy', 'EU E-Invoice Canonical']) {
+    const project = resume.projects.find((item) => item.name === name);
+    if (!project?.url) throw new Error(`Missing repository for ${name}`);
+    await expect(featured.getByRole('link', { name })).toHaveAttribute('href', project.url);
+    await expect(featured.getByText(project.description, { exact: true })).toBeVisible();
+  }
+  await expect(page.getByRole('link', { name: 'Contact me', exact: true })).toHaveAttribute(
+    'href',
+    `mailto:${resume.basics.email}`
+  );
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(375);
+});
+
 test.describe('Open Source Page', () => {
   test('shows each public résumé project with its repository link', async ({ page }) => {
     await page.goto('/open-source');

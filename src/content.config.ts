@@ -47,7 +47,6 @@ const workSchema = z
         keywords: z.array(z.string()).optional(),
         teamSize: z.number().optional(),
         roles: z.array(z.string()).optional(),
-        contract: z.object({ scheduledEnd: z.string().optional() }).optional(),
       })
       .optional(),
   })
@@ -56,7 +55,6 @@ const workSchema = z
     keywords: custom?.keywords,
     teamSize: custom?.teamSize,
     roles: custom?.roles,
-    scheduledEnd: custom?.contract?.scheduledEnd,
   }));
 
 const volunteerSchema = z.object({
@@ -146,8 +144,8 @@ const resume = defineCollection({
     basics: basicsSchema,
     custom: z.object({
       workPreferences: z.object({
-        availableForWork: z.boolean(),
         asOf: z.string(),
+        contact: z.string(),
         engagements: z.array(z.string()),
         location: z.string(),
         agents: z.string(),

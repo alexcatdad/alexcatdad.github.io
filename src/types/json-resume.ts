@@ -36,7 +36,6 @@ export interface Work {
   url?: string;
   startDate?: ISO8601Date;
   endDate?: ISO8601Date;
-  scheduledEnd?: ISO8601Date;
   summary?: string;
   highlights?: string[];
   keywords?: string[]; // Custom extension

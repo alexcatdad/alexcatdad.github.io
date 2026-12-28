@@ -18,7 +18,11 @@ test.describe('Work Page', () => {
       'href',
       `https://github.com/alexcatdad/alexcatdad/releases/download/${release.tag}/resume.json`
     );
-    await page.getByText(/Open to work|Unavailable for new work/).click();
+    await expect(page.getByText(/Open to work|Unavailable for new work/)).toHaveCount(0);
+    await expect(
+      page.getByText(resume.custom.workPreferences.contact, { exact: true })
+    ).toBeVisible();
+    await page.getByText('How I work', { exact: true }).click();
     await expect(
       page.getByText(resume.custom.workPreferences.location, { exact: true })
     ).toBeVisible();
@@ -72,19 +76,17 @@ test.describe('Work Page', () => {
     const downloading = page.waitForEvent('download');
     await page.getByText('Download Markdown').click();
     const markdown = readFileSync(await (await downloading).path(), 'utf8');
-    const contract = resume.work.find((job) => job.name === 'Asource')?.custom?.contract;
-    if (contract?.scheduledEnd) {
-      const end = new Date(contract.scheduledEnd).toLocaleDateString('en-GB', {
-        dateStyle: 'medium',
-        timeZone: 'UTC',
-      });
-      expect(markdown).toContain(`scheduled end ${end}`);
-    }
+    await expect(timeline.getByText('Started Dec 2025', { exact: true })).toBeVisible();
+    expect(markdown).toContain('*Started Dec 2025*');
+    expect(markdown).not.toMatch(/scheduled end|Dec 2025 — Present/i);
     expect(markdown).toContain('https://github.com/alexcatdad/scratchpad');
     expect(markdown).not.toContain('RCKT');
     expect(markdown).toMatch(languagePreference);
     await page.goto('/work/print?preview&role=ai-engineer');
     await expect(page.locator('#cv-document')).toContainText(languagePreference, {
+      useInnerText: true,
+    });
+    await expect(page.locator('#cv-document')).toContainText('Started Dec 2025', {
       useInnerText: true,
     });
     await expect(page.locator('#cv-document')).toContainText('Asource', { useInnerText: true });

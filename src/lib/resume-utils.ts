@@ -29,15 +29,8 @@ function formatMonth(value: string) {
   });
 }
 
-export function formatWorkDates({ startDate, endDate, scheduledEnd }: Work): string {
+export function formatWorkDates({ startDate, endDate }: Work): string {
   if (!startDate) return '';
   const start = formatMonth(startDate);
-  if (!endDate && scheduledEnd) {
-    const end = new Date(scheduledEnd).toLocaleDateString('en-GB', {
-      dateStyle: 'medium',
-      timeZone: 'UTC',
-    });
-    return `${start} — scheduled end ${end}`;
-  }
-  return `${start} — ${endDate ? formatMonth(endDate) : 'Present'}`;
+  return endDate ? `${start} — ${formatMonth(endDate)}` : `Started ${start}`;
 }
