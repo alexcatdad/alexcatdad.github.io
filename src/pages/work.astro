@@ -15,11 +15,11 @@ const programmingLanguages = preferences.programmingLanguages;
   <div class="mx-auto max-w-5xl px-6 lg:px-8 pt-12">
     <Header basics={resume.basics} />
     {programmingLanguages && <p class="mb-6 font-serif text-lg text-foreground">{programmingLanguages}</p>}
+    <p class="mb-6 text-muted-foreground">{preferences.contact}</p>
     <ResumePrompt />
     <details class="py-4 text-sm text-muted-foreground">
       <summary class="w-fit cursor-pointer font-medium text-foreground">
-        {preferences.availableForWork ? 'Open to work' : 'Unavailable for new work'} as of
-        <time datetime={preferences.asOf}>{new Date(preferences.asOf).toLocaleDateString('en-GB', {dateStyle:'long', timeZone:'UTC'})}</time>
+        How I work
       </summary>
       <p class="mt-3 text-primary">{preferences.engagements.join(' · ')}</p>
       <p class="mt-2">{preferences.location}</p>

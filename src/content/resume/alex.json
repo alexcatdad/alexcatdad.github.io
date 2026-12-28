@@ -4,7 +4,7 @@
     "name": "Alex Alexandrescu",
     "label": "Senior Full-Stack Engineer · Agentic Engineering",
     "email": "alex@escu.dev",
-    "url": "https://github.com/alexcatdad",
+    "url": "https://escu.dev/",
     "location": {
       "city": "Bucharest",
       "region": "Bucharest Metropolitan Area",
@@ -62,10 +62,9 @@
         },
         "contract": {
           "engagement": "Full-time contract following consulting",
-          "statusAsOf": "2026-12-17",
-          "status": "Active on the profile date",
-          "scheduledEnd": "2026-12-22",
-          "timeline": "Full-time from 1 December 2025. Active as of 17 December 2026. Scheduled end 22 December 2026. The actual end or any extension is unconfirmed."
+          "statusAsOf": "2026-12-28",
+          "status": "End unconfirmed",
+          "timeline": "Full-time from 1 December 2025. The end date and continuation are unconfirmed."
         },
         "languageScope": "I didn’t use Go on the invoice compliance platform. My professional Go work predates Asource."
       }
@@ -1020,8 +1019,7 @@
   ],
   "custom": {
     "workPreferences": {
-      "availableForWork": true,
-      "asOf": "2026-12-17",
+      "asOf": "2026-12-28",
       "engagements": [
         "Permanent employment",
         "Contract",
@@ -1037,8 +1035,8 @@
       "location": "Remote is my preference. I consider hybrid offers case by case. I’m flexible about team time zones.",
       "programmingLanguages": "I’m open to learning any programming language with the help of a coding agent.",
       "agents": "I build AI features for customers and help teams adopt coding agents. Company-approved agents are fine. A blanket ban on coding agents rules out a role for me, even if the location works.",
-      "rates": "I discuss rates privately. They depend on availability, working hours and engagement length.",
-      "availabilityNote": "Available for discussions at the date shown. Start dates and hours are negotiated per engagement."
+      "rates": "I discuss rates privately.",
+      "contact": "Please contact me directly at alex@escu.dev to discuss a role."
     },
     "communication": {
       "tone": "English is my second language and I use it professionally. I’m direct. When I’m frustrated I can sound more certain than I feel. If I say something looks wrong, I’m inviting us to check it together.",
@@ -1067,7 +1065,7 @@
   },
   "meta": {
     "version": "1.11.0",
-    "lastModified": "2026-12-17",
+    "lastModified": "2026-12-28",
     "language": "en"
   }
 }

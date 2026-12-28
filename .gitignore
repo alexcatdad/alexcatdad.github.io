@@ -4,6 +4,7 @@
 # astro
 /.astro/
 /dist/
+/.wrangler/
 
 # testing
 /coverage
